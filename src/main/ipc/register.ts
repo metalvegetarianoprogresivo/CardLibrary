@@ -7,6 +7,8 @@ import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } f
 import type { Db } from '../db/database'
 import { createFolder, deleteFolder, getFolder, listFolders, updateFolder } from '../db/folders'
 import type { ImageStore } from '../db/images'
+import type { IdentifyService } from '../services/identify'
+import { saveScannedCard } from '../services/save-scan'
 import type { SettingsStore } from '../settings/store'
 import { handle } from './handle'
 import type { HandleOptions, IpcRegistrar } from './handle'
@@ -16,6 +18,7 @@ export interface AppContext {
   images: ImageStore
   settings: SettingsStore
   camera: CameraPlatformAdapter
+  identify: IdentifyService
 }
 
 export function registerIpcHandlers(
@@ -23,7 +26,7 @@ export function registerIpcHandlers(
   context: AppContext,
   options: HandleOptions = {}
 ): void {
-  const { db, images, settings, camera } = context
+  const { db, images, settings, camera, identify } = context
   const on = <C extends keyof typeof REQUEST_SCHEMAS, R>(
     channel: C,
     fn: (input: z.output<(typeof REQUEST_SCHEMAS)[C]>) => R | Promise<R>
@@ -58,6 +61,14 @@ export function registerIpcHandlers(
   on(CHANNELS.settings.setApiKey, ({ provider, apiKey }) => settings.setApiKey(provider, apiKey))
   on(CHANNELS.settings.clearApiKey, ({ provider }) => settings.clearApiKey(provider))
   on(CHANNELS.settings.setModel, ({ provider, model }) => settings.setModel(provider, model))
+  on(CHANNELS.settings.testConnection, ({ provider }) => identify.testConnection(provider))
+
+  on(CHANNELS.scan.identify, (input) => identify.identifyCard(input))
+  on(CHANNELS.scan.cancel, ({ requestId }) => {
+    identify.cancel(requestId)
+    return null
+  })
+  on(CHANNELS.scan.save, (input) => saveScannedCard({ db, images }, input))
 
   on(CHANNELS.camera.ensureAccess, () => ensureCameraAccess(camera))
 }

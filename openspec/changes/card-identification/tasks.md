@@ -3,13 +3,13 @@
 - [x] 1.1 Add the error codes `no_api_key`, `auth_failed`, `network`, `timeout`, `rate_limited`, `quota_exceeded`, `model_not_found`, `invalid_response` and `cancelled`, and an optional typed `details` (`provider`, `retryAfterSeconds`) on failure results; verify the existing `handle` tests still pass and a new test round-trips each code with details
 - [x] 1.2 Add `ProviderIdSchema` (`anthropic`, `openai`), `DEFAULT_MODELS` (`claude-sonnet-5-5`, `gpt-6.1-terra`) and the per-provider `SettingsView` with the new settings request schemas (set active provider, set/clear key, set/restore model, test connection); verify schema tests reject unknown providers and empty models
 - [x] 1.3 Replace the stub identify schemas with `IdentifyRequestSchema` (strict: `requestId` uuid, `image` bytes up to 20 MB), the flat `RecordCardWireSchema`, the discriminated `IdentifyResultSchema` (with `provider` and `model`) and `LOW_CONFIDENCE_THRESHOLD`; verify tests for valid replies, blank-to-null normalization, missing `game`/`name`, out-of-range confidence, oversized strings and rejection of extra request fields such as `provider` or `model`
-- [ ] 1.4 Add `ScanSaveRequestSchema` (strict, no `image_path`), the `{ card, merged }` response and the channels `scan:identify`, `scan:cancel`, `scan:save` plus the new settings channels in the contract; verify `npm run typecheck` and a schema test that rejects an `image_path` in the save request
+- [x] 1.4 Add `ScanSaveRequestSchema` (strict, no `image_path`), the `{ card, merged }` response and the channels `scan:identify`, `scan:cancel`, `scan:save` plus the new settings channels in the contract; verify `npm run typecheck` and a schema test that rejects an `image_path` in the save request
 
 ## 2. Settings store per provider
 
 - [x] 2.1 Rework `src/main/settings/store.ts` to the v2 layout (active provider, per-provider key, hint and model) with `setActiveProvider`, `setApiKey(p)`, `clearApiKey(p)`, `setModel(p, model | null)`, `view()` and main-only `readProviderConfig(p)`; verify tests for per-provider independence, encrypted-only storage of both keys, refusal when secure storage is unavailable, and that `view()` never contains a key
 - [x] 2.2 Implement migration on read from the MVP layout (move ciphertext and hint under Anthropic, keep a custom model, drop `claude-sonnet-4-5`, Anthropic active) with no write at startup; verify tests with an MVP fixture file, a retired-default fixture, and an unreadable file that is left untouched until the next save
-- [ ] 2.3 Register the settings channels (active provider, key, model, restore default) and update the preload API; verify handler tests and that no settings response contains a key
+- [x] 2.3 Register the settings channels (active provider, key, model, restore default) and update the preload API; verify handler tests and that no settings response contains a key
 
 ## 3. Image preparation
 
@@ -34,9 +34,9 @@
 
 ## 6. Save pipeline and IPC
 
-- [ ] 6.1 Add an internal `createOrMergeCard` returning `{ card, merged }` (public `createCard` unchanged) with the image rules for merged cards; verify tests for merge keeping an existing image, merge filling a missing image, and unchanged identity comparison
-- [ ] 6.2 Implement `saveScannedCard` (validate image, write file, create-or-merge, delete the new file when not kept or on failure); verify tests on in-memory SQLite and a temp directory for new card, identical card with and without image, database failure leaving no file, missing folder, invalid image, and a relative `image_path`
-- [ ] 6.3 Register `scan:identify`, `scan:cancel`, `scan:save` and `settings:test-connection`, wire services, settings store, preparer and image store in `src/main/index.ts`, and expose `window.api.scan` and `window.api.settings.testConnection`; verify handler tests for invalid payloads without side effects, the preload API test listing the new methods, and responses never containing a key
+- [x] 6.1 Add an internal `createOrMergeCard` returning `{ card, merged }` (public `createCard` unchanged) with the image rules for merged cards; verify tests for merge keeping an existing image, merge filling a missing image, and unchanged identity comparison
+- [x] 6.2 Implement `saveScannedCard` (validate image, write file, create-or-merge, delete the new file when not kept or on failure); verify tests on in-memory SQLite and a temp directory for new card, identical card with and without image, database failure leaving no file, missing folder, invalid image, and a relative `image_path`
+- [x] 6.3 Register `scan:identify`, `scan:cancel`, `scan:save` and `settings:test-connection`, wire services, settings store, preparer and image store in `src/main/index.ts`, and expose `window.api.scan` and `window.api.settings.testConnection`; verify handler tests for invalid payloads without side effects, the preload API test listing the new methods, and responses never containing a key
 - [ ] 6.4 Confirm the renderer still has no network access and the CSP is unchanged; verify in a real run that `fetch` to either provider host from the page is blocked while identification works through main
 
 ## 7. Renderer: Ajustes and Escanear

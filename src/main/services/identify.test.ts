@@ -218,21 +218,24 @@ describe('identifyCard with a key', () => {
     expect(await identify()).toMatchObject({ status: 'identified', low_confidence: true })
   })
 
-  it.each(['not_a_card', 'unreadable'] as const)('returns %s as a result, not an error', async (status) => {
-    behaviors.anthropic = () => ({
-      ...card,
-      status,
-      reason: 'No se ve ninguna carta.',
-      game: null,
-      name: null
-    })
-    expect(await identify()).toEqual({
-      status,
-      reason: 'No se ve ninguna carta.',
-      provider: 'anthropic',
-      model: 'claude-sonnet-5-5'
-    })
-  })
+  it.each(['not_a_card', 'unreadable'] as const)(
+    'returns %s as a result, not an error',
+    async (status) => {
+      behaviors.anthropic = () => ({
+        ...card,
+        status,
+        reason: 'No se ve ninguna carta.',
+        game: null,
+        name: null
+      })
+      expect(await identify()).toEqual({
+        status,
+        reason: 'No se ve ninguna carta.',
+        provider: 'anthropic',
+        model: 'claude-sonnet-5-5'
+      })
+    }
+  )
 
   it.each([
     ['missing name', { ...card, name: null }],
@@ -445,6 +448,8 @@ describe('failureMessage', () => {
   it('names each provider and never mentions waiting for exhausted quota', () => {
     expect(failureMessage('quota_exceeded', 'openai')).toContain('OpenAI')
     expect(failureMessage('quota_exceeded', 'openai')).not.toMatch(/espera/i)
-    expect(failureMessage('rate_limited', 'anthropic', { retryAfterSeconds: 120 })).toContain('2 min')
+    expect(failureMessage('rate_limited', 'anthropic', { retryAfterSeconds: 120 })).toContain(
+      '2 min'
+    )
   })
 })

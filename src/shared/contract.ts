@@ -1,11 +1,7 @@
 import { z } from 'zod'
 import { CHANNELS } from './channels'
 import type { Result } from './result'
-import {
-  IdentifyRequestSchema,
-  ScanCancelRequestSchema,
-  ScanSaveRequestSchema
-} from './identify'
+import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
   CardCreateInputSchema,

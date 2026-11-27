@@ -59,10 +59,12 @@ describe('normalizeReply', () => {
   })
 
   it('marks low confidence below the threshold, and not at it', () => {
-    expect(normalizeReply(reply({ confidence: LOW_CONFIDENCE_THRESHOLD - 0.01 }), 'openai', 'm'))
-      .toMatchObject({ low_confidence: true })
-    expect(normalizeReply(reply({ confidence: LOW_CONFIDENCE_THRESHOLD }), 'openai', 'm'))
-      .toMatchObject({ low_confidence: false })
+    expect(
+      normalizeReply(reply({ confidence: LOW_CONFIDENCE_THRESHOLD - 0.01 }), 'openai', 'm')
+    ).toMatchObject({ low_confidence: true })
+    expect(
+      normalizeReply(reply({ confidence: LOW_CONFIDENCE_THRESHOLD }), 'openai', 'm')
+    ).toMatchObject({ low_confidence: false })
   })
 
   it('marks low confidence when fields are uncertain and removes duplicates', () => {

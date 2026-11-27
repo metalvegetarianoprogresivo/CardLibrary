@@ -31,7 +31,10 @@ describe('openai adapter request', () => {
     })
     await createOpenAIProvider(client).extract({ image, model: 'gpt-x', signal })
 
-    const [body, options] = create.mock.calls[0] as [Record<string, unknown>, { signal: AbortSignal }]
+    const [body, options] = create.mock.calls[0] as [
+      Record<string, unknown>,
+      { signal: AbortSignal }
+    ]
     expect(body['model']).toBe('gpt-x')
     expect(body['instructions']).toBe(SYSTEM_PROMPT)
     expect(body['store']).toBe(false)
@@ -126,7 +129,9 @@ describe('openai error classification', () => {
 
   it('reports the retry-after seconds and the status', () => {
     expect(
-      provider.classify(http(429, { message: 'x', code: 'rate_limit_exceeded' }, { 'retry-after': '9' }))
+      provider.classify(
+        http(429, { message: 'x', code: 'rate_limit_exceeded' }, { 'retry-after': '9' })
+      )
     ).toEqual({ code: 'rate_limited', httpStatus: 429, retryAfterSeconds: 9 })
   })
 })

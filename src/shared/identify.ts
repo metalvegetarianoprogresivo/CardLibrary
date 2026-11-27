@@ -59,8 +59,12 @@ const nullableText = z.string().nullable()
  */
 export const RecordCardWireSchema = z.object({
   status: z.enum(IDENTIFY_STATUSES),
-  reason: nullableText.describe('Short Spanish explanation for not_a_card or unreadable; else null.'),
-  confidence: z.number().describe('Overall certainty from 0 to 1 that name, set and number are right.'),
+  reason: nullableText.describe(
+    'Short Spanish explanation for not_a_card or unreadable; else null.'
+  ),
+  confidence: z
+    .number()
+    .describe('Overall certainty from 0 to 1 that name, set and number are right.'),
   uncertain_fields: z.array(CardFieldSchema),
   game: GameSchema.nullable(),
   name: nullableText,

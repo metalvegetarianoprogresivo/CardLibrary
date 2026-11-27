@@ -85,13 +85,10 @@ export function createIdentifyService(deps: IdentifyDependencies): IdentifyServi
     log(`[identify] provider=${provider} category=${failure.code}${status}`)
   }
 
-  function toAppError(
-    provider: ProviderId,
-    failure: ProviderFailure,
-    model: string
-  ): AppError {
+  function toAppError(provider: ProviderId, failure: ProviderFailure, model: string): AppError {
     const details: ErrorDetails = { provider }
-    if (failure.retryAfterSeconds !== undefined) details.retryAfterSeconds = failure.retryAfterSeconds
+    if (failure.retryAfterSeconds !== undefined)
+      details.retryAfterSeconds = failure.retryAfterSeconds
     const message = failureMessage(failure.code, provider, {
       model,
       ...(failure.retryAfterSeconds === undefined
@@ -150,7 +147,10 @@ export function createIdentifyService(deps: IdentifyDependencies): IdentifyServi
       assertJpeg(image)
       const config = requireKey()
       if (inFlight.has(requestId)) {
-        throw new AppError('validation', 'Ya hay una identificación en curso con ese identificador.')
+        throw new AppError(
+          'validation',
+          'Ya hay una identificación en curso con ese identificador.'
+        )
       }
 
       let prepared

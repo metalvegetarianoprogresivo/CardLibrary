@@ -123,7 +123,11 @@ const harnesses: Harness[] = [
       auth: () => openaiHttp(401, { message: 'bad key', code: 'invalid_api_key' }),
       modelMissing: () => openaiHttp(404, { message: 'nope', code: 'model_not_found' }),
       rateLimited: (s) =>
-        openaiHttp(429, { message: 'slow', code: 'rate_limit_exceeded' }, { 'retry-after': String(s) }),
+        openaiHttp(
+          429,
+          { message: 'slow', code: 'rate_limit_exceeded' },
+          { 'retry-after': String(s) }
+        ),
       quota: () => openaiHttp(429, { message: 'quota', code: 'insufficient_quota' }),
       server: () => openaiHttp(500, { message: 'x' }),
       overloaded: () => openaiHttp(503, { message: 'x' })
@@ -172,19 +176,20 @@ describe.each(harnesses)('provider contract: $id', (harness) => {
   })
 
   it.each([
-    ['network', 'network', {}],
-    ['timeout', 'timeout', {}],
-    ['abort', 'cancelled', {}],
-    ['auth', 'auth_failed', {}],
-    ['modelMissing', 'model_not_found', {}],
-    ['quota', 'quota_exceeded', {}],
-    ['server', 'unavailable', {}],
-    ['overloaded', 'unavailable', {}]
+    ['network', 'network'],
+    ['timeout', 'timeout'],
+    ['abort', 'cancelled'],
+    ['auth', 'auth_failed'],
+    ['modelMissing', 'model_not_found'],
+    ['quota', 'quota_exceeded'],
+    ['server', 'unavailable'],
+    ['overloaded', 'unavailable']
   ] as const)('classifies %s as %s', async (key, code) => {
     const provider = harness.throwing(harness.errors[key]())
-    const error = await provider
-      .extract({ image, model: 'm', signal })
-      .then(() => null, (thrown: unknown) => thrown)
+    const error = await provider.extract({ image, model: 'm', signal }).then(
+      () => null,
+      (thrown: unknown) => thrown
+    )
     expect(provider.classify(error).code).toBe(code)
   })
 
@@ -198,9 +203,10 @@ describe.each(harnesses)('provider contract: $id', (harness) => {
 
   it('classifies the same failures when they come from the connection test', async () => {
     const provider = harness.throwing(harness.errors.auth())
-    const error = await provider
-      .testConnection({ model: 'm', signal })
-      .then(() => null, (thrown: unknown) => thrown)
+    const error = await provider.testConnection({ model: 'm', signal }).then(
+      () => null,
+      (thrown: unknown) => thrown
+    )
     expect(provider.classify(error).code).toBe('auth_failed')
   })
 })
@@ -208,12 +214,17 @@ describe.each(harnesses)('provider contract: $id', (harness) => {
 describe('base URL handling', () => {
   it('uses the official hosts when packaged, ignoring the environment', () => {
     const env = { ANTHROPIC_BASE_URL: 'http://evil.test', OPENAI_BASE_URL: 'http://evil.test/v1' }
-    expect(resolveBaseUrl('anthropic', { isPackaged: true, env })).toBe(OFFICIAL_BASE_URLS.anthropic)
+    expect(resolveBaseUrl('anthropic', { isPackaged: true, env })).toBe(
+      OFFICIAL_BASE_URLS.anthropic
+    )
     expect(resolveBaseUrl('openai', { isPackaged: true, env })).toBe(OFFICIAL_BASE_URLS.openai)
   })
 
   it('honors the overrides in development and falls back to the official hosts', () => {
-    const env = { ANTHROPIC_BASE_URL: 'http://127.0.0.1:1', OPENAI_BASE_URL: ' http://127.0.0.1:2/v1 ' }
+    const env = {
+      ANTHROPIC_BASE_URL: 'http://127.0.0.1:1',
+      OPENAI_BASE_URL: ' http://127.0.0.1:2/v1 '
+    }
     expect(resolveBaseUrl('anthropic', { isPackaged: false, env })).toBe('http://127.0.0.1:1')
     expect(resolveBaseUrl('openai', { isPackaged: false, env })).toBe('http://127.0.0.1:2/v1')
     expect(resolveBaseUrl('anthropic', { isPackaged: false, env: {} })).toBe(
@@ -248,24 +259,63 @@ describe('real SDK clients against a local server', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()))
   })
 
-  const cases: [string, ProviderFactory, string, string][] = [
-    ['anthropic', anthropicFactory, origin, '/v1/models/claude-x'],
-    ['openai', openaiFactory, origin, '/v1/models/gpt-x']
+  const cases: [string, ProviderFactory, string][] = [
+    ['anthropic', anthropicFactory, '/v1/models/claude-x'],
+    ['openai', openaiFactory, '/v1/models/gpt-x']
   ]
 
-  it.each(cases)('%s reaches the development override with the saved key only', async (id, factory, _o, path) => {
-    const base = id === 'openai' ? `${origin}/v1` : origin
-    const variable = id === 'openai' ? 'OPENAI_BASE_URL' : 'ANTHROPIC_BASE_URL'
-    const provider = factory('sk-SAVED-IN-AJUSTES', {
-      isPackaged: false,
-      env: { [variable]: base }
-    })
-    await provider.testConnection({ model: path.split('/').pop()!, signal })
+  it.each(cases)(
+    '%s reaches the development override with the saved key only',
+    async (id, factory, path) => {
+      const base = id === 'openai' ? `${origin}/v1` : origin
+      const variable = id === 'openai' ? 'OPENAI_BASE_URL' : 'ANTHROPIC_BASE_URL'
+      const provider = factory('sk-SAVED-IN-AJUSTES', {
+        isPackaged: false,
+        env: { [variable]: base }
+      })
+      await provider.testConnection({ model: path.split('/').pop()!, signal })
 
-    expect(seen).toHaveLength(1)
-    expect(seen[0]!.url).toBe(path)
-    const credentials = JSON.stringify(seen[0]!.headers)
-    expect(credentials).toContain('sk-SAVED-IN-AJUSTES')
-    expect(credentials).not.toContain('FROM-ENVIRONMENT')
-  })
+      expect(seen).toHaveLength(1)
+      expect(seen[0]!.url).toBe(path)
+      const credentials = JSON.stringify(seen[0]!.headers)
+      expect(credentials).toContain('sk-SAVED-IN-AJUSTES')
+      expect(credentials).not.toContain('FROM-ENVIRONMENT')
+    }
+  )
+
+  it.each([['anthropic'], ['openai']] as const)(
+    '%s retries a transient failure exactly once',
+    async (id) => {
+      server.removeAllListeners('request')
+      let hits = 0
+      server.on('request', (_req, res) => {
+        hits += 1
+        res.setHeader('content-type', 'application/json')
+        res.setHeader('retry-after-ms', '1')
+        res.statusCode = hits === 1 ? 503 : 200
+        res.end(JSON.stringify(hits === 1 ? { error: { message: 'busy' } } : { id: 'm' }))
+      })
+      const factory = id === 'anthropic' ? anthropicFactory : openaiFactory
+      const variable = id === 'anthropic' ? 'ANTHROPIC_BASE_URL' : 'OPENAI_BASE_URL'
+      const provider = factory('sk-test', { isPackaged: false, env: { [variable]: origin } })
+      await provider.testConnection({ model: 'm', signal })
+      expect(hits).toBe(2)
+
+      hits = -10
+      server.removeAllListeners('request')
+      let failures = 0
+      server.on('request', (_req, res) => {
+        failures += 1
+        res.statusCode = 503
+        res.setHeader('retry-after-ms', '1')
+        res.end(JSON.stringify({ error: { message: 'busy' } }))
+      })
+      const error = await provider.testConnection({ model: 'm', signal }).then(
+        () => null,
+        (thrown: unknown) => thrown
+      )
+      expect(failures).toBe(2)
+      expect(provider.classify(error).code).toBe('unavailable')
+    }
+  )
 })

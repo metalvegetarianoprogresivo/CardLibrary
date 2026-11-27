@@ -27,7 +27,10 @@ describe('anthropic adapter request', () => {
     const { client, create } = clientReturning([{ type: 'text', text: JSON.stringify(reply) }])
     await createAnthropicProvider(client).extract({ image, model: 'claude-x', signal })
 
-    const [body, options] = create.mock.calls[0] as [Record<string, unknown>, { signal: AbortSignal }]
+    const [body, options] = create.mock.calls[0] as [
+      Record<string, unknown>,
+      { signal: AbortSignal }
+    ]
     expect(body['model']).toBe('claude-x')
     expect(body['max_tokens']).toBe(4096)
     expect(body['system']).toBe(SYSTEM_PROMPT)
@@ -112,9 +115,9 @@ describe('anthropic error classification', () => {
   })
 
   it('reports the retry-after seconds and the status', () => {
-    expect(
-      provider.classify(http(429, body('rate_limit_error'), { 'retry-after': '12' }))
-    ).toEqual({ code: 'rate_limited', httpStatus: 429, retryAfterSeconds: 12 })
+    expect(provider.classify(http(429, body('rate_limit_error'), { 'retry-after': '12' }))).toEqual(
+      { code: 'rate_limited', httpStatus: 429, retryAfterSeconds: 12 }
+    )
   })
 })
 

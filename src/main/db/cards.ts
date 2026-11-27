@@ -54,33 +54,44 @@ export function getCard(db: Db, id: number): Card {
   return row
 }
 
+export interface CreateOrMergeResult {
+  card: Card
+  merged: boolean
+  /** True when the `image_path` of the request is the one the saved card now uses. */
+  imageKept: boolean
+}
+
 /**
  * Creates a card, or adds to the quantity of an identical one. `IS` is SQLite's null-safe
- * equality, so two cards without set, number or position compare as equal.
+ * equality, so two cards without set, number or position compare as equal. The image is not
+ * part of the identity: a merged card keeps the image it has, or takes the incoming one when
+ * it has none, and `imageKept` tells the caller whether the incoming file is still needed.
  */
-export function createCard(db: Db, request: CardCreateRequest): Card {
+export function createOrMergeCard(db: Db, request: CardCreateRequest): CreateOrMergeResult {
   const input: CardCreateInput = CardCreateInputSchema.parse(request)
 
-  const run = db.transaction(() => {
+  const run = db.transaction((): CreateOrMergeResult => {
     assertFolderExists(db, input.folder_id)
 
     const identical = db
       .prepare(
-        `SELECT id FROM cards
+        `SELECT id, image_path FROM cards
          WHERE game = @game AND name = @name AND set_name IS @set_name AND set_code IS @set_code
            AND number IS @number AND lang IS @lang AND finish = @finish
            AND condition = @condition AND folder_id IS @folder_id AND position IS @position
          ORDER BY id LIMIT 1`
       )
-      .get(input) as { id: number } | undefined
+      .get(input) as { id: number; image_path: string | null } | undefined
 
     if (identical) {
-      db.prepare('UPDATE cards SET qty = qty + ?, updated_at = ? WHERE id = ?').run(
+      const takesImage = identical.image_path === null && input.image_path !== null
+      db.prepare('UPDATE cards SET qty = qty + ?, image_path = ?, updated_at = ? WHERE id = ?').run(
         input.qty,
+        takesImage ? input.image_path : identical.image_path,
         nowIso(),
         identical.id
       )
-      return getCard(db, identical.id)
+      return { card: getCard(db, identical.id), merged: true, imageKept: takesImage }
     }
 
     const timestamp = nowIso()
@@ -90,9 +101,17 @@ export function createCard(db: Db, request: CardCreateRequest): Card {
         `INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`
       )
       .run({ ...input, created_at: timestamp, updated_at: timestamp })
-    return getCard(db, Number(info.lastInsertRowid))
+    return {
+      card: getCard(db, Number(info.lastInsertRowid)),
+      merged: false,
+      imageKept: input.image_path !== null
+    }
   })
   return run()
+}
+
+export function createCard(db: Db, request: CardCreateRequest): Card {
+  return createOrMergeCard(db, request).card
 }
 
 export function updateCard(db: Db, id: number, patch: CardUpdatePatch): Card {

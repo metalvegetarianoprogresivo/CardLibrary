@@ -8,11 +8,7 @@ import {
   WireReplySchema,
   recordCardJsonSchema
 } from './identify'
-import {
-  ProviderRequestSchema,
-  SetApiKeyInputSchema,
-  SetModelInputSchema
-} from './schemas'
+import { ProviderRequestSchema, SetApiKeyInputSchema, SetModelInputSchema } from './schemas'
 
 const REQUEST_ID = '3f1c4a7e-6a1d-4c58-9d0e-3e0f5f0a9a11'
 const reply = {

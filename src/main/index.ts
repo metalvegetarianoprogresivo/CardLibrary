@@ -5,6 +5,10 @@ import { openDatabase } from './db/database'
 import type { Db } from './db/database'
 import { createImageStore } from './db/images'
 import { registerIpcHandlers } from './ipc/register'
+import { createIdentifyService } from './services/identify'
+import { createNativeImagePreparer } from './services/image-prep-electron'
+import { anthropicFactory } from './services/providers/anthropic'
+import { openaiFactory } from './services/providers/openai'
 import { APP_ORIGIN, registerAppScheme, serveRendererFiles } from './security/protocol'
 import { isOriginAllowed } from './security/permissions'
 import { createSafeStorageCipher } from './settings/cipher'
@@ -61,16 +65,24 @@ if (!hasLock) {
       return
     }
 
+    const settings = createSettingsStore({
+      filePath: join(userData, 'settings.json'),
+      cipher: createSafeStorageCipher()
+    })
+
     registerIpcHandlers(
       ipcMain,
       {
         db: database,
         images: createImageStore(join(userData, 'images')),
-        settings: createSettingsStore({
-          filePath: join(userData, 'settings.json'),
-          cipher: createSafeStorageCipher()
-        }),
-        camera: createCameraAdapter(systemPreferences)
+        settings,
+        camera: createCameraAdapter(systemPreferences),
+        identify: createIdentifyService({
+          settings,
+          preparer: createNativeImagePreparer(),
+          factories: { anthropic: anthropicFactory, openai: openaiFactory },
+          providerOptions: { isPackaged: app.isPackaged, env: process.env }
+        })
       },
       {
         isTrustedSender: (event) => isOriginAllowed(event.senderFrame?.url, appOrigin)

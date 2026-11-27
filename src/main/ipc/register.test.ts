@@ -1,15 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { allChannels, CHANNELS } from '../../shared/channels'
 import { REQUEST_SCHEMAS } from '../../shared/contract'
+import { AppError } from '../../shared/result'
 import type { Card, Folder } from '../../shared/schemas'
 import { openDatabase } from '../db/database'
 import type { Db } from '../db/database'
 import { createImageStore } from '../db/images'
+import type { IdentifyService } from '../services/identify'
 import type { SettingsStore } from '../settings/store'
 import { createSettingsStore } from '../settings/store'
 import { registerIpcHandlers } from './register'
 import { createFakeRegistrar } from './testing'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,6 +19,8 @@ const SECRET = 'sk-ant-api03-NEVERLEAKTHISKEY-0000'
 
 let db: Db
 let settings: SettingsStore
+let identify: { [K in keyof IdentifyService]: ReturnType<typeof vi.fn> }
+let imagesDir: string
 let invoke: ReturnType<typeof createFakeRegistrar>['invoke']
 let channelsRegistered: string[]
 
@@ -31,18 +35,30 @@ beforeEach(() => {
       decrypt: (encrypted) => Buffer.from(encrypted).reverse().toString()
     }
   })
+  imagesDir = join(dir, 'images')
+  identify = {
+    identifyCard: vi.fn(async () => ({
+      status: 'not_a_card',
+      reason: null,
+      provider: 'anthropic',
+      model: 'm'
+    })),
+    cancel: vi.fn(),
+    testConnection: vi.fn(async (provider: string) => ({ provider, model: 'm' }))
+  }
   const fake = createFakeRegistrar()
   invoke = fake.invoke
   channelsRegistered = [...fake.listeners.keys()]
   registerIpcHandlers(fake.registrar, {
     db,
-    images: createImageStore(join(dir, 'images')),
+    images: createImageStore(imagesDir),
     settings,
     camera: {
       platform: 'linux',
       getCameraStatus: () => 'granted',
       askForCameraAccess: async () => true
-    }
+    },
+    identify: identify as unknown as IdentifyService
   })
   channelsRegistered = [...fake.listeners.keys()]
 })
@@ -158,6 +174,135 @@ describe('registerIpcHandlers', () => {
     expect(responses[6]).toMatchObject({
       ok: true,
       data: { providers: { anthropic: { hasApiKey: false }, openai: { hasApiKey: true } } }
+    })
+  })
+
+  describe('scan and connection channels', () => {
+    const REQUEST_ID = '3f1c4a7e-6a1d-4c58-9d0e-3e0f5f0a9a11'
+    const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1])
+    const savedFiles = () => {
+      try {
+        return readdirSync(imagesDir)
+      } catch {
+        return []
+      }
+    }
+
+    it.each([
+      [CHANNELS.scan.identify, { requestId: 'nope', image: new Uint8Array([0xff, 0xd8, 0xff]) }],
+      [CHANNELS.scan.identify, { requestId: REQUEST_ID, image: 'AAAA' }],
+      [CHANNELS.scan.identify, { requestId: REQUEST_ID, image: new Uint8Array(0) }],
+      [
+        CHANNELS.scan.identify,
+        { requestId: REQUEST_ID, image: new Uint8Array([0xff, 0xd8, 0xff]), provider: 'openai' }
+      ],
+      [
+        CHANNELS.scan.identify,
+        { requestId: REQUEST_ID, image: new Uint8Array([0xff, 0xd8, 0xff]), model: 'x' }
+      ],
+      [
+        CHANNELS.scan.identify,
+        { requestId: REQUEST_ID, image: new Uint8Array([0xff, 0xd8, 0xff]), prompt: 'x' }
+      ],
+      [CHANNELS.scan.cancel, { requestId: 'nope' }],
+      [CHANNELS.scan.cancel, undefined],
+      [CHANNELS.settings.testConnection, { provider: 'google' }],
+      [CHANNELS.settings.testConnection, undefined]
+    ])('rejects invalid payload on %s with no outbound call', async (channel, payload) => {
+      expect(await invoke(channel, payload)).toMatchObject({
+        ok: false,
+        error: { code: 'validation' }
+      })
+      expect(identify.identifyCard).not.toHaveBeenCalled()
+      expect(identify.cancel).not.toHaveBeenCalled()
+      expect(identify.testConnection).not.toHaveBeenCalled()
+    })
+
+    it('routes identify, cancel and test connection to the service', async () => {
+      const result = await invoke(CHANNELS.scan.identify, { requestId: REQUEST_ID, image: jpeg() })
+      expect(result).toMatchObject({ ok: true, data: { status: 'not_a_card' } })
+      expect(identify.identifyCard).toHaveBeenCalledWith({ requestId: REQUEST_ID, image: jpeg() })
+
+      expect(await invoke(CHANNELS.scan.cancel, { requestId: REQUEST_ID })).toEqual({
+        ok: true,
+        data: null
+      })
+      expect(identify.cancel).toHaveBeenCalledWith(REQUEST_ID)
+
+      expect(await invoke(CHANNELS.settings.testConnection, { provider: 'openai' })).toEqual({
+        ok: true,
+        data: { provider: 'openai', model: 'm' }
+      })
+    })
+
+    it('returns provider failures with their stable code and details, never a key', async () => {
+      settings.setApiKey('openai', SECRET)
+      identify.identifyCard.mockRejectedValueOnce(
+        new AppError('rate_limited', 'OpenAI está limitando.', {
+          provider: 'openai',
+          retryAfterSeconds: 20
+        })
+      )
+      const response = await invoke(CHANNELS.scan.identify, {
+        requestId: REQUEST_ID,
+        image: jpeg()
+      })
+      expect(response).toEqual({
+        ok: false,
+        error: {
+          code: 'rate_limited',
+          message: 'OpenAI está limitando.',
+          details: { provider: 'openai', retryAfterSeconds: 20 }
+        }
+      })
+      expect(JSON.stringify(response)).not.toContain('NEVERLEAK')
+    })
+
+    it('saves a scanned card with its image and merges an identical one', async () => {
+      const request = { card: { game: 'mtg', name: 'Bolt', qty: 2 }, image: jpeg() }
+      const first = (await invoke(CHANNELS.scan.save, request)) as {
+        ok: true
+        data: { card: Card; merged: boolean }
+      }
+      expect(first.data.merged).toBe(false)
+      expect(first.data.card.image_path).toMatch(/\.jpg$/)
+
+      const second = (await invoke(CHANNELS.scan.save, request)) as typeof first
+      expect(second.data).toMatchObject({ merged: true, card: { id: first.data.card.id, qty: 4 } })
+      expect(savedFiles()).toEqual([first.data.card.image_path])
+      expect(count('cards')).toBe(1)
+    })
+
+    it.each([
+      [
+        'an image path from the renderer',
+        { card: { game: 'mtg', name: 'x', image_path: '../../x' }, image: jpeg() }
+      ],
+      ['an unknown key', { card: { game: 'mtg', name: 'x' }, image: jpeg(), extra: 1 }],
+      ['no image', { card: { game: 'mtg', name: 'x' } }],
+      ['an empty name', { card: { game: 'mtg', name: ' ' }, image: jpeg() }]
+    ])('rejects a save with %s without side effects', async (_label, payload) => {
+      expect(await invoke(CHANNELS.scan.save, payload)).toMatchObject({
+        ok: false,
+        error: { code: 'validation' }
+      })
+      expect(count('cards')).toBe(0)
+      expect(savedFiles()).toEqual([])
+    })
+
+    it('rejects a PNG on save and a folder that does not exist, leaving no file', async () => {
+      const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1])
+      expect(
+        await invoke(CHANNELS.scan.save, { card: { game: 'mtg', name: 'x' }, image: png })
+      ).toMatchObject({ ok: false, error: { code: 'validation' } })
+      expect(
+        await invoke(CHANNELS.scan.save, {
+          card: { game: 'mtg', name: 'x', folder_id: 99 },
+          image: jpeg()
+        })
+      ).toMatchObject({ ok: false, error: { code: 'invalid_reference' } })
+      expect(savedFiles()).toEqual([])
+      expect(count('cards')).toBe(0)
     })
   })
 

@@ -55,17 +55,20 @@ describe('handle', () => {
     })
   })
 
-  it.each(ERROR_CODES)('round-trips the stable error code %s with provider details', async (code) => {
-    const { registrar, invoke } = createFakeRegistrar()
-    handle(registrar, 'test:code', z.undefined(), () => {
-      throw new AppError(code, 'Mensaje.', { provider: 'openai', retryAfterSeconds: 7 })
-    })
+  it.each(ERROR_CODES)(
+    'round-trips the stable error code %s with provider details',
+    async (code) => {
+      const { registrar, invoke } = createFakeRegistrar()
+      handle(registrar, 'test:code', z.undefined(), () => {
+        throw new AppError(code, 'Mensaje.', { provider: 'openai', retryAfterSeconds: 7 })
+      })
 
-    expect(await invoke('test:code')).toEqual({
-      ok: false,
-      error: { code, message: 'Mensaje.', details: { provider: 'openai', retryAfterSeconds: 7 } }
-    })
-  })
+      expect(await invoke('test:code')).toEqual({
+        ok: false,
+        error: { code, message: 'Mensaje.', details: { provider: 'openai', retryAfterSeconds: 7 } }
+      })
+    }
+  )
 
   it('refuses messages from untrusted senders', async () => {
     const { registrar, invoke } = createFakeRegistrar()

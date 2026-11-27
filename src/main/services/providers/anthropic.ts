@@ -24,11 +24,7 @@ export interface AnthropicClientLike {
     ): PromiseLike<Message>
   }
   models: {
-    retrieve(
-      model: string,
-      params?: null,
-      options?: { signal?: AbortSignal }
-    ): PromiseLike<unknown>
+    retrieve(model: string, params?: null, options?: { signal?: AbortSignal }): PromiseLike<unknown>
   }
 }
 

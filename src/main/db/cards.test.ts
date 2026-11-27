@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } from './cards'
+import {
+  createCard,
+  createOrMergeCard,
+  deleteCard,
+  getCard,
+  listCards,
+  searchCards,
+  updateCard
+} from './cards'
 import { openDatabase } from './database'
 import type { Db } from './database'
 import { createFolder } from './folders'
@@ -100,6 +108,50 @@ describe('identical card merge', () => {
     createCard(db, { game: 'pokemon', name: 'Pikachu', position: '' })
     createCard(db, { game: 'pokemon', name: 'Pikachu' })
     expect(count()).toBe(1)
+  })
+})
+
+describe('createOrMergeCard', () => {
+  const base = { game: 'mtg', name: 'Lightning Bolt', set_code: 'M11', number: '149' } as const
+
+  it('reports a new card and keeps its image', () => {
+    const result = createOrMergeCard(db, { ...base, image_path: 'a.jpg' })
+    expect(result).toMatchObject({ merged: false, imageKept: true, card: { image_path: 'a.jpg' } })
+  })
+
+  it('reports a new card without image as not keeping one', () => {
+    expect(createOrMergeCard(db, base)).toMatchObject({ merged: false, imageKept: false })
+  })
+
+  it('merges into a card that has an image and keeps the existing image', () => {
+    createOrMergeCard(db, { ...base, image_path: 'old.jpg', qty: 2 })
+    const result = createOrMergeCard(db, { ...base, image_path: 'new.jpg', qty: 1 })
+    expect(result).toMatchObject({
+      merged: true,
+      imageKept: false,
+      card: { qty: 3, image_path: 'old.jpg' }
+    })
+    expect(count()).toBe(1)
+  })
+
+  it('merges into a card without an image and takes the incoming one', () => {
+    createOrMergeCard(db, base)
+    const result = createOrMergeCard(db, { ...base, image_path: 'new.jpg' })
+    expect(result).toMatchObject({
+      merged: true,
+      imageKept: true,
+      card: { qty: 2, image_path: 'new.jpg' }
+    })
+  })
+
+  it('does not use the image to decide identity', () => {
+    createOrMergeCard(db, { ...base, image_path: 'one.jpg' })
+    createOrMergeCard(db, { ...base, image_path: 'two.jpg' })
+    expect(count()).toBe(1)
+  })
+
+  it('leaves the public createCard returning just the card', () => {
+    expect(createCard(db, base)).toMatchObject({ name: 'Lightning Bolt', qty: 1 })
   })
 })
 
