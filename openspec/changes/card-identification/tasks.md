@@ -51,7 +51,7 @@
 
 ## 8. Verification and documentation
 
-- [ ] 8.1 Add the dev-only `scripts/fake-vision-server.mjs` (Anthropic `/v1/messages`, OpenAI `/v1/responses`, `/v1/models/:id`; canned identified, not-a-card, low-confidence, 401, 404, 429, quota, 5xx, malformed and slow replies selected by an environment variable); verify both SDKs reach it through `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` and the script is excluded from packaged files
+- [x] 8.1 Add the dev-only `scripts/fake-vision-server.mjs` (Anthropic `/v1/messages`, OpenAI `/v1/responses`, `/v1/models/:id`; canned identified, not-a-card, low-confidence, 401, 404, 429, quota, 5xx, malformed and slow replies selected by an environment variable); verify both SDKs reach it through `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` and the script is excluded from packaged files
 - [ ] 8.2 Walk the full flow in the real app with the fake camera and the fake server for each provider (capture, identify, edit, choose folder, save, merge, continuous scan, each error screen, provider switch, connection test, MVP settings migration), note the observed latency, and record pass/fail per spec scenario in `verification.md`; mark anything needing real keys or a real camera as manual
 - [ ] 8.3 Update the README with the identification flow, provider choice and default models, the privacy and cost note per provider, the development base-URL overrides and how to run the fake server; verify the documented commands run as written
 - [ ] 8.4 Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`, then `openspec validate card-identification --strict`; verify all pass
