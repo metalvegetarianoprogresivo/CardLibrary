@@ -2,11 +2,11 @@
 
 ## 1. Project setup
 
-- [ ] 1.1 Initialize `package.json` and the electron-vite React + TypeScript project with `src/main`, `src/preload`, `src/renderer`, `src/shared`; verify `npm run dev` opens an empty window
-- [ ] 1.2 Enable TypeScript `strict` for all projects (main, preload, renderer, shared) and add a `typecheck` script; verify `npm run typecheck` passes
-- [ ] 1.3 Configure ESLint (flat config, typescript-eslint, react-hooks) and Prettier, including a rule forbidding `electron`, `node:*` and `src/main` imports in the renderer; verify `npm run lint` passes and a deliberate forbidden import is flagged
-- [ ] 1.4 Add scripts `dev`, `build`, `dist:mac`, `dist:win`, `dist:linux`, `lint`, `test`, `seed` and the native-module rebuild hooks (Electron for dev/dist, Node for test); verify each script is listed by `npm run` and `npm run build` succeeds
-- [ ] 1.5 Add Vitest configuration with a trivial passing test; verify `npm test` passes
+- [x] 1.1 Initialize `package.json` and the electron-vite React + TypeScript project with `src/main`, `src/preload`, `src/renderer`, `src/shared`; verify `npm run dev` opens an empty window
+- [x] 1.2 Enable TypeScript `strict` for all projects (main, preload, renderer, shared) and add a `typecheck` script; verify `npm run typecheck` passes
+- [x] 1.3 Configure ESLint (flat config, typescript-eslint, react-hooks) and Prettier, including a rule forbidding `electron`, `node:*` and `src/main` imports in the renderer; verify `npm run lint` passes and a deliberate forbidden import is flagged
+- [x] 1.4 Add scripts `dev`, `build`, `dist:mac`, `dist:win`, `dist:linux`, `lint`, `test`, `seed` and the native-module rebuild hooks (Electron for dev/dist, Node for test); verify each script is listed by `npm run` and `npm run build` succeeds
+- [x] 1.5 Add Vitest configuration with a trivial passing test; verify `npm test` passes
 
 ## 2. Shared contract
 
