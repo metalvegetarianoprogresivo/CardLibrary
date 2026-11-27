@@ -28,7 +28,7 @@ falsa de 3840 × 2160, `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` apuntando al ser
 | Escenario                    | Estado                                                                      |
 | ---------------------------- | --------------------------------------------------------------------------- |
 | Capture                      | E2E: captura JPEG 3840 × 2160 y arranca la identificación                    |
-| No persistence before saving | E2E: tras Descartar y tras «Descartar y salir» no quedó archivo en `images/` |
+| No persistence or upload     | E2E: tras Descartar y tras «Descartar y salir» no quedó archivo en `images/` |
 | Retake                       | E2E: tras Descartar / Repetir vuelve la vista previa en vivo                |
 
 ## card-identification
