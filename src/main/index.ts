@@ -5,6 +5,8 @@ import { openDatabase } from './db/database'
 import type { Db } from './db/database'
 import { createImageStore } from './db/images'
 import { registerIpcHandlers } from './ipc/register'
+import { resolveCatalogConfig } from './services/catalog/config'
+import { createCatalogService } from './services/catalog/service'
 import { createIdentifyService } from './services/identify'
 import { createNativeImagePreparer } from './services/image-prep-electron'
 import { anthropicFactory } from './services/providers/anthropic'
@@ -82,6 +84,16 @@ if (!hasLock) {
           preparer: createNativeImagePreparer(),
           factories: { anthropic: anthropicFactory, openai: openaiFactory },
           providerOptions: { isPackaged: app.isPackaged, env: process.env }
+        }),
+        catalog: createCatalogService({
+          db: database,
+          settings,
+          config: resolveCatalogConfig({
+            isPackaged: app.isPackaged,
+            env: process.env,
+            version: app.getVersion()
+          }),
+          fetch: (url, init) => fetch(url, init)
         })
       },
       {

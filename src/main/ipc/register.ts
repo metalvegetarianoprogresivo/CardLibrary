@@ -7,6 +7,7 @@ import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } f
 import type { Db } from '../db/database'
 import { createFolder, deleteFolder, getFolder, listFolders, updateFolder } from '../db/folders'
 import type { ImageStore } from '../db/images'
+import type { CatalogService } from '../services/catalog/service'
 import type { IdentifyService } from '../services/identify'
 import { saveScannedCard } from '../services/save-scan'
 import type { SettingsStore } from '../settings/store'
@@ -19,6 +20,7 @@ export interface AppContext {
   settings: SettingsStore
   camera: CameraPlatformAdapter
   identify: IdentifyService
+  catalog: CatalogService
 }
 
 export function registerIpcHandlers(
@@ -26,7 +28,7 @@ export function registerIpcHandlers(
   context: AppContext,
   options: HandleOptions = {}
 ): void {
-  const { db, images, settings, camera, identify } = context
+  const { db, images, settings, camera, identify, catalog } = context
   const on = <C extends keyof typeof REQUEST_SCHEMAS, R>(
     channel: C,
     fn: (input: z.output<(typeof REQUEST_SCHEMAS)[C]>) => R | Promise<R>
@@ -62,6 +64,15 @@ export function registerIpcHandlers(
   on(CHANNELS.settings.clearApiKey, ({ provider }) => settings.clearApiKey(provider))
   on(CHANNELS.settings.setModel, ({ provider, model }) => settings.setModel(provider, model))
   on(CHANNELS.settings.testConnection, ({ provider }) => identify.testConnection(provider))
+  on(CHANNELS.settings.setVerification, (input) => settings.setVerification(input))
+
+  on(CHANNELS.catalog.verify, (input) => catalog.verify(input))
+  on(CHANNELS.catalog.verifySaved, (input) => catalog.verifySaved(input))
+  on(CHANNELS.catalog.cancel, ({ requestId }) => {
+    catalog.cancel(requestId)
+    return null
+  })
+  on(CHANNELS.catalog.previewImage, (input) => catalog.previewImage(input))
 
   on(CHANNELS.scan.identify, (input) => identify.identifyCard(input))
   on(CHANNELS.scan.cancel, ({ requestId }) => {

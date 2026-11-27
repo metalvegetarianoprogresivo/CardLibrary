@@ -54,6 +54,39 @@ export function getCard(db: Db, id: number): Card {
   return row
 }
 
+interface IdenticalRow {
+  id: number
+  image_path: string | null
+  external_id: string | null
+  official_image_url: string | null
+  price_ref: number | null
+  price_currency: Card['price_currency']
+  price_updated_at: string | null
+}
+
+/**
+ * The existing card takes the incoming catalog identifier and image address only when it has
+ * none. The reference price is the one with the later update time, and a missing price never
+ * replaces a stored one.
+ */
+function mergeCatalogFields(existing: IdenticalRow, incoming: CardCreateInput) {
+  const takesIdentifier = existing.external_id === null && incoming.external_id !== null
+  const incomingIsNewer =
+    incoming.price_ref !== null &&
+    (existing.price_ref === null ||
+      existing.price_updated_at === null ||
+      (incoming.price_updated_at !== null && incoming.price_updated_at > existing.price_updated_at))
+  return {
+    external_id: takesIdentifier ? incoming.external_id : existing.external_id,
+    official_image_url: takesIdentifier
+      ? incoming.official_image_url
+      : existing.official_image_url,
+    price_ref: incomingIsNewer ? incoming.price_ref : existing.price_ref,
+    price_currency: incomingIsNewer ? incoming.price_currency : existing.price_currency,
+    price_updated_at: incomingIsNewer ? incoming.price_updated_at : existing.price_updated_at
+  }
+}
+
 export interface CreateOrMergeResult {
   card: Card
   merged: boolean
@@ -75,22 +108,30 @@ export function createOrMergeCard(db: Db, request: CardCreateRequest): CreateOrM
 
     const identical = db
       .prepare(
-        `SELECT id, image_path FROM cards
+        `SELECT id, image_path, external_id, official_image_url, price_ref, price_currency, price_updated_at
+         FROM cards
          WHERE game = @game AND name = @name AND set_name IS @set_name AND set_code IS @set_code
            AND number IS @number AND lang IS @lang AND finish = @finish
            AND condition = @condition AND folder_id IS @folder_id AND position IS @position
          ORDER BY id LIMIT 1`
       )
-      .get(input) as { id: number; image_path: string | null } | undefined
+      .get(input) as IdenticalRow | undefined
 
     if (identical) {
       const takesImage = identical.image_path === null && input.image_path !== null
-      db.prepare('UPDATE cards SET qty = qty + ?, image_path = ?, updated_at = ? WHERE id = ?').run(
-        input.qty,
-        takesImage ? input.image_path : identical.image_path,
-        nowIso(),
-        identical.id
-      )
+      const catalog = mergeCatalogFields(identical, input)
+      db.prepare(
+        `UPDATE cards SET qty = qty + @qty, image_path = @image_path, external_id = @external_id,
+           official_image_url = @official_image_url, price_ref = @price_ref,
+           price_currency = @price_currency, price_updated_at = @price_updated_at, updated_at = @updated_at
+         WHERE id = @id`
+      ).run({
+        qty: input.qty,
+        image_path: takesImage ? input.image_path : identical.image_path,
+        ...catalog,
+        updated_at: nowIso(),
+        id: identical.id
+      })
       return { card: getCard(db, identical.id), merged: true, imageKept: takesImage }
     }
 
