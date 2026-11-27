@@ -1,0 +1,34 @@
+export const CHANNELS = {
+  folders: {
+    create: 'folders:create',
+    list: 'folders:list',
+    get: 'folders:get',
+    update: 'folders:update',
+    delete: 'folders:delete'
+  },
+  cards: {
+    create: 'cards:create',
+    get: 'cards:get',
+    list: 'cards:list',
+    update: 'cards:update',
+    delete: 'cards:delete',
+    search: 'cards:search'
+  },
+  settings: {
+    get: 'settings:get',
+    setApiKey: 'settings:set-api-key',
+    clearApiKey: 'settings:clear-api-key',
+    setModel: 'settings:set-model'
+  },
+  camera: {
+    ensureAccess: 'camera:ensure-access'
+  }
+} as const
+
+type ValuesOf<T> = T extends string ? T : { [K in keyof T]: ValuesOf<T[K]> }[keyof T]
+
+export type ChannelName = ValuesOf<typeof CHANNELS>
+
+export function allChannels(): ChannelName[] {
+  return Object.values(CHANNELS).flatMap((group) => Object.values(group)) as ChannelName[]
+}

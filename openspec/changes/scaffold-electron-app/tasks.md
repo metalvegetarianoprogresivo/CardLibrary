@@ -10,9 +10,9 @@
 
 ## 2. Shared contract
 
-- [ ] 2.1 Create `src/shared` types and zod schemas for `Folder`, `Card` and their create/update inputs (enums for game, finish, condition); verify unit tests accept valid and reject invalid inputs
-- [ ] 2.2 Define IPC channel name constants, the `Result<T>` type with error codes, and the `ApiContract` type mapping channels to request/response; verify `npm run typecheck` passes
-- [ ] 2.3 Implement the main-side `handle(channel, schema, fn)` helper (validate, run, convert exceptions to failure results); verify tests cover valid payload, invalid payload and thrown error without leaking details
+- [x] 2.1 Create `src/shared` types and zod schemas for `Folder`, `Card` and their create/update inputs (enums for game, finish, condition); verify unit tests accept valid and reject invalid inputs
+- [x] 2.2 Define IPC channel name constants, the `Result<T>` type with error codes, and the `ApiContract` type mapping channels to request/response; verify `npm run typecheck` passes
+- [x] 2.3 Implement the main-side `handle(channel, schema, fn)` helper (validate, run, convert exceptions to failure results); verify tests cover valid payload, invalid payload and thrown error without leaking details
 
 ## 3. Storage
 
