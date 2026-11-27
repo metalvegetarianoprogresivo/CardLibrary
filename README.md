@@ -1,0 +1,108 @@
+# Card Inventory
+
+Aplicación de escritorio multiplataforma (macOS, Windows y Linux) para llevar el inventario de cartas de
+Magic: The Gathering y Pokémon TCG. Este repositorio contiene el andamiaje (change OpenSpec
+`scaffold-electron-app`): ventana segura, base de datos SQLite con búsqueda de texto completo, carpetas,
+colección, ajustes con la clave de API cifrada y captura con cámara. La identificación con Claude, Scryfall /
+Pokémon TCG, la interfaz de carpetas, el respaldo y la firma llegan en cambios posteriores.
+
+Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
+
+## Requisitos
+
+- Node.js **22.12 o superior** (hay un `.nvmrc`; con nvm: `nvm use`).
+- npm 10 o superior.
+- Un entorno de escritorio. La cámara necesita permisos del sistema (ver abajo).
+
+```bash
+npm install
+```
+
+`better-sqlite3` publica binarios precompilados N-API, así que el mismo binario funciona en Electron y en Node
+(pruebas) sin recompilar. Un script de verificación (`scripts/ensure-native.mjs`) se ejecuta antes de `dev` y
+`test`; solo intenta recompilar desde código fuente si el binario falta o no incluye FTS5.
+
+## Comandos
+
+| Comando                                        | Qué hace                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`                                  | Arranca la app en modo desarrollo con recarga en caliente.                  |
+| `npm run build`                                | Verifica tipos y compila main, preload y renderer a `out/`.                 |
+| `npm run preview`                              | Ejecuta la app compilada (`out/`) sin empaquetar.                           |
+| `npm run dist:mac` / `dist:win` / `dist:linux` | Compila y genera instaladores en `release/` (dmg, NSIS, AppImage).          |
+| `npm run lint`                                 | ESLint (incluye la regla que impide importar Node/Electron en el renderer). |
+| `npm run typecheck`                            | `tsc --noEmit` de los proyectos node y web, ambos en modo `strict`.         |
+| `npm test`                                     | Pruebas con Vitest (BD en memoria, sin Electron).                           |
+| `npm run seed`                                 | Inserta carpetas y cartas de ejemplo en la base de datos de desarrollo.     |
+| `npm run format` / `npm run format:check`      | Prettier.                                                                   |
+
+Los instaladores sin firmar se generan con `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac`. La firma y la
+notarización quedan para el cambio `packaging-and-signing`. Cada `dist:*` debe ejecutarse en su propio sistema
+operativo (el AppImage, en Linux).
+
+## Datos de ejemplo (seed)
+
+```bash
+npm run seed            # 7 carpetas y 11 cartas (MTG, Pokémon y otros, con nombres acentuados)
+npm run seed -- --force # borra carpetas y cartas existentes y vuelve a insertar
+npm run dev
+```
+
+El seed escribe en la misma base de datos que usa la app en desarrollo, así que al abrir **Colección** verás
+las cartas; prueba buscar `char` o `pokemon`. Se niega a ejecutarse si ya hay cartas (salvo `--force`) para no
+pisar datos reales. El script vive en `scripts/` y **no** se incluye en el paquete instalable.
+
+Para trabajar con una base de datos aparte, define `CARD_INVENTORY_DATA_DIR`; tanto la app como el seed la
+respetan:
+
+```bash
+CARD_INVENTORY_DATA_DIR=/tmp/ci-dev npm run seed
+CARD_INVENTORY_DATA_DIR=/tmp/ci-dev npm run dev
+```
+
+## Dónde se guardan los datos
+
+La app usa el directorio `userData` de Electron (carpeta `Card Inventory`). Ahí viven:
+
+- `card-inventory.db` — base de datos SQLite (más `-wal` y `-shm` mientras está abierta).
+- `images/` — imágenes de cartas, referenciadas desde la base de datos por ruta relativa.
+- `settings.json` — ajustes; la clave de API de Anthropic se guarda **cifrada** con `safeStorage`.
+
+| Sistema | Ruta                                            |
+| ------- | ----------------------------------------------- |
+| macOS   | `~/Library/Application Support/Card Inventory/` |
+| Windows | `%APPDATA%\Card Inventory\`                     |
+| Linux   | `~/.config/Card Inventory/`                     |
+
+`CARD_INVENTORY_DATA_DIR` reemplaza esta ruta. En Linux, si no hay un llavero disponible (`basic_text`), la app
+se niega a guardar la clave de API en lugar de dejarla en texto plano.
+
+## Cámara
+
+La página **Escanear** usa `getUserMedia` con la mayor resolución que ofrezca la cámara y captura a JPEG; en
+este cambio la captura no se guarda ni se envía a ninguna parte. Solo se concede el permiso `media` de vídeo
+desde el origen de la propia app.
+
+- **macOS:** la primera vez el sistema pregunta por el acceso. Si lo negaste, ve a _Ajustes del Sistema ›
+  Privacidad y seguridad › Cámara_ y activa Card Inventory (en desarrollo aparece como **Electron**; tras
+  cambiarlo, reinicia la app). El empaquetado declara `NSCameraUsageDescription` y el entitlement
+  `com.apple.security.device.camera`.
+- **Windows:** _Configuración › Privacidad y seguridad › Cámara_: activa el acceso para aplicaciones de
+  escritorio.
+- **Linux:** comprueba que tu usuario puede leer `/dev/video*` (normalmente el grupo `video`) y que ninguna otra
+  aplicación está usando la cámara.
+
+## Estructura
+
+```
+src/main       proceso principal: ventana, seguridad, SQLite, IPC, ajustes, servicios (stubs)
+src/preload    puente tipado: expone solo window.api mediante contextBridge
+src/renderer   interfaz React (CSS Modules); sin acceso a Node ni a Electron
+src/shared     contrato IPC (canales, schemas zod, Result<T>) compartido por los tres
+scripts        seed y utilidades de desarrollo (fuera del paquete)
+openspec       especificaciones y cambios
+```
+
+Seguridad: `contextIsolation`, `sandbox`, sin `nodeIntegration`, navegación y `window.open` bloqueados,
+CSP estricta (cabecera en el protocolo `app://renderer` en producción, `<meta>` relajada solo en desarrollo) y
+validación con zod de todo payload IPC en el proceso principal.

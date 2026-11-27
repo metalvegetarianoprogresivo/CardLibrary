@@ -1,0 +1,47 @@
+appId: com.cardinventory.app
+productName: Card Inventory
+copyright: Copyright © 2026 Card Inventory
+directories:
+  output: release
+  buildResources: build
+
+# Only the compiled output ships. scripts/ (including the seed script), src/ and the
+# OpenSpec artifacts are deliberately not listed.
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+
+# better-sqlite3 carries a native binary that must live outside the asar archive.
+asarUnpack:
+  - '**/node_modules/better-sqlite3/**'
+
+# better-sqlite3 ships N-API prebuilds for every target below, so nothing is compiled on build.
+npmRebuild: false
+
+mac:
+  category: public.app-category.utilities
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: Card Inventory usa la cámara para escanear tus cartas y catalogarlas en tu inventario.
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+linux:
+  category: Utility
+  target:
+    - target: AppImage
+      arch: [x64]

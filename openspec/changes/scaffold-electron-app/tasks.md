@@ -42,7 +42,7 @@
 
 - [x] 6.1 Create `scripts/seed.ts` inserting sample folders (hierarchy) and cards for MTG and Pokémon (including accented names) into the dev database, excluded from packaged files; verify running `npm run seed` populates data and the package file list does not include it
 - [x] 6.2 Build the Colección page with search box (debounced), results list showing name, set, number, rarity, qty, folder and position, and Spanish empty states; verify manually that typing "char" and "pokemon" returns expected seeded cards
-- [ ] 6.3 Document in README how to seed the dev database; verify the documented commands work on a clean checkout
+- [x] 6.3 Document in README how to seed the dev database; verify the documented commands work on a clean checkout
 
 ## 7. Settings and service stubs
 
@@ -61,8 +61,8 @@
 
 ## 9. Packaging configuration and documentation
 
-- [ ] 9.1 Configure electron-builder: mac (dmg, arm64 and x64, `hardenedRuntime`, `extendInfo.NSCameraUsageDescription`, `entitlements.mac.plist` with camera entitlement), win (nsis), linux (AppImage), `asarUnpack` for `better-sqlite3`, seed excluded; verify the resolved configuration contains these values
-- [ ] 9.2 Write README (requirements, `npm run dev`, build, `dist:*`, tests, lint, seed, per-OS camera notes, and where data lives per OS: database, `images/`, `settings.json`); verify every documented command runs as written
+- [x] 9.1 Configure electron-builder: mac (dmg, arm64 and x64, `hardenedRuntime`, `extendInfo.NSCameraUsageDescription`, `entitlements.mac.plist` with camera entitlement), win (nsis), linux (AppImage), `asarUnpack` for `better-sqlite3`, seed excluded; verify the resolved configuration contains these values
+- [x] 9.2 Write README (requirements, `npm run dev`, build, `dist:*`, tests, lint, seed, per-OS camera notes, and where data lives per OS: database, `images/`, `settings.json`); verify every documented command runs as written
 - [ ] 9.3 Run `npm run dist:linux` on a Linux host and launch the AppImage; verify it starts, creates the database in the user data directory and the camera page loads
 
 ## 10. Integration checks
