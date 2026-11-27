@@ -88,14 +88,20 @@ describe('registerIpcHandlers', () => {
     [CHANNELS.cards.update, { id: 1, patch: { evil: true } }],
     [CHANNELS.cards.delete, { id: 1.5 }],
     [CHANNELS.cards.search, {}],
-    [CHANNELS.settings.setApiKey, { apiKey: '   ' }],
-    [CHANNELS.settings.setModel, { model: '' }]
+    [CHANNELS.settings.setApiKey, { provider: 'openai', apiKey: '   ' }],
+    [CHANNELS.settings.setApiKey, { apiKey: 'sk-x' }],
+    [CHANNELS.settings.setApiKey, { provider: 'google', apiKey: 'sk-x' }],
+    [CHANNELS.settings.setModel, { provider: 'openai', model: '' }],
+    [CHANNELS.settings.setActiveProvider, { provider: 'google' }],
+    [CHANNELS.settings.clearApiKey, undefined]
   ])('rejects invalid payload on %s without side effects', async (channel, payload) => {
     const result = await invoke(channel, payload)
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(count('cards')).toBe(0)
     expect(count('folders')).toBe(0)
-    expect(settings.view().hasApiKey).toBe(false)
+    expect(settings.view().providers.anthropic.hasApiKey).toBe(false)
+    expect(settings.view().providers.openai.hasApiKey).toBe(false)
+    expect(settings.view().activeProvider).toBe('anthropic')
   })
 
   it('returns a typed failure for unknown ids and missing folder references', async () => {
@@ -125,22 +131,34 @@ describe('registerIpcHandlers', () => {
     expect(after.data).toEqual(created.data)
   })
 
-  it('never returns the API key from any settings channel', async () => {
+  it('never returns an API key from any settings channel', async () => {
+    const OPENAI_SECRET = 'sk-proj-NEVERLEAKTHISKEY-1111'
     const responses = [
-      await invoke(CHANNELS.settings.setApiKey, { apiKey: SECRET }),
+      await invoke(CHANNELS.settings.setApiKey, { provider: 'anthropic', apiKey: SECRET }),
+      await invoke(CHANNELS.settings.setApiKey, { provider: 'openai', apiKey: OPENAI_SECRET }),
+      await invoke(CHANNELS.settings.setActiveProvider, { provider: 'openai' }),
       await invoke(CHANNELS.settings.get),
-      await invoke(CHANNELS.settings.setModel, { model: 'claude-x' }),
-      await invoke(CHANNELS.settings.clearApiKey)
+      await invoke(CHANNELS.settings.setModel, { provider: 'openai', model: 'gpt-x' }),
+      await invoke(CHANNELS.settings.setModel, { provider: 'openai', model: null }),
+      await invoke(CHANNELS.settings.clearApiKey, { provider: 'anthropic' })
     ]
     for (const response of responses) {
-      expect(JSON.stringify(response)).not.toContain(SECRET)
       expect(JSON.stringify(response)).not.toContain('NEVERLEAK')
     }
-    expect(responses[1]).toMatchObject({
+    expect(responses[3]).toMatchObject({
       ok: true,
-      data: { hasApiKey: true, apiKeyHint: '••••0000' }
+      data: {
+        activeProvider: 'openai',
+        providers: {
+          anthropic: { hasApiKey: true, apiKeyHint: '••••0000' },
+          openai: { hasApiKey: true, apiKeyHint: '••••1111' }
+        }
+      }
     })
-    expect(responses[3]).toMatchObject({ ok: true, data: { hasApiKey: false, apiKeyHint: null } })
+    expect(responses[6]).toMatchObject({
+      ok: true,
+      data: { providers: { anthropic: { hasApiKey: false }, openai: { hasApiKey: true } } }
+    })
   })
 
   it('reports camera access', async () => {

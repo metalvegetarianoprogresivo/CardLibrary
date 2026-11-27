@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { AppError } from '../../shared/result'
+import { AppError, ERROR_CODES } from '../../shared/result'
 import { handle } from './handle'
 import { createFakeRegistrar } from './testing'
 
@@ -52,6 +52,18 @@ describe('handle', () => {
     expect(await invoke('test:missing')).toEqual({
       ok: false,
       error: { code: 'not_found', message: 'No existe.' }
+    })
+  })
+
+  it.each(ERROR_CODES)('round-trips the stable error code %s with provider details', async (code) => {
+    const { registrar, invoke } = createFakeRegistrar()
+    handle(registrar, 'test:code', z.undefined(), () => {
+      throw new AppError(code, 'Mensaje.', { provider: 'openai', retryAfterSeconds: 7 })
+    })
+
+    expect(await invoke('test:code')).toEqual({
+      ok: false,
+      error: { code, message: 'Mensaje.', details: { provider: 'openai', retryAfterSeconds: 7 } }
     })
   })
 

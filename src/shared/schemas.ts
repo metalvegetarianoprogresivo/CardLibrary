@@ -186,22 +186,57 @@ export type CardSearchRequest = z.input<typeof CardSearchInputSchema>
 // Settings and camera
 // ---------------------------------------------------------------------------
 
-export const DEFAULT_MODEL = 'claude-sonnet-4-5'
+export const PROVIDERS = ['anthropic', 'openai'] as const
+export const ProviderIdSchema = z.enum(PROVIDERS)
+export type ProviderId = z.infer<typeof ProviderIdSchema>
 
-export const SettingsViewSchema = z.object({
+export const PROVIDER_LABELS: Record<ProviderId, string> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI'
+}
+
+/** Current vision-capable defaults. Both are editable per provider in Ajustes. */
+export const DEFAULT_MODELS: Record<ProviderId, string> = {
+  anthropic: 'claude-sonnet-5-5',
+  openai: 'gpt-6.1-terra'
+}
+
+export const DEFAULT_PROVIDER: ProviderId = 'anthropic'
+
+export const ProviderViewSchema = z.object({
   hasApiKey: z.boolean(),
   apiKeyHint: z.string().nullable(),
-  model: z.string()
+  model: z.string(),
+  defaultModel: z.string()
+})
+export type ProviderView = z.infer<typeof ProviderViewSchema>
+
+export const SettingsViewSchema = z.object({
+  activeProvider: ProviderIdSchema,
+  providers: z.object({ anthropic: ProviderViewSchema, openai: ProviderViewSchema })
 })
 export type SettingsView = z.infer<typeof SettingsViewSchema>
 
+export const SetActiveProviderInputSchema = z.object({ provider: ProviderIdSchema })
+
 export const SetApiKeyInputSchema = z.object({
+  provider: ProviderIdSchema,
   apiKey: z.string().trim().min(1, 'La clave no puede estar vacía').max(500)
 })
 
+export const ProviderRequestSchema = z.object({ provider: ProviderIdSchema })
+export type ProviderRequest = z.infer<typeof ProviderRequestSchema>
+
+/** A null model restores the provider's default. */
 export const SetModelInputSchema = z.object({
-  model: z.string().trim().min(1, 'El modelo no puede estar vacío').max(200)
+  provider: ProviderIdSchema,
+  model: z.string().trim().min(1, 'El modelo no puede estar vacío').max(200).nullable()
 })
+
+export interface TestConnectionResult {
+  provider: ProviderId
+  model: string
+}
 
 export const CAMERA_PLATFORMS = ['darwin', 'win32', 'linux'] as const
 export type CameraPlatform = (typeof CAMERA_PLATFORMS)[number]
@@ -217,26 +252,6 @@ export interface CameraAccessResult {
 // ---------------------------------------------------------------------------
 // External service stubs (implemented by later changes)
 // ---------------------------------------------------------------------------
-
-export const IdentifyInputSchema = z.object({
-  imageBase64: z.string().min(1),
-  mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp'])
-})
-export type IdentifyInput = z.infer<typeof IdentifyInputSchema>
-
-export const IdentifyResultSchema = z.object({
-  game: GameSchema,
-  name: z.string(),
-  name_en: z.string().nullable(),
-  set_name: z.string().nullable(),
-  set_code: z.string().nullable(),
-  number: z.string().nullable(),
-  rarity: z.string().nullable(),
-  lang: z.string().nullable(),
-  finish: FinishSchema.nullable(),
-  confidence: z.number().min(0).max(1)
-})
-export type IdentifyResult = z.infer<typeof IdentifyResultSchema>
 
 export const CardLookupInputSchema = z.object({
   name: z.string().min(1),

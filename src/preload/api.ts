@@ -32,9 +32,16 @@ export function createApi(invoke: Invoke): WindowApi {
     },
     settings: {
       get: call(CHANNELS.settings.get),
+      setActiveProvider: call(CHANNELS.settings.setActiveProvider),
       setApiKey: call(CHANNELS.settings.setApiKey),
       clearApiKey: call(CHANNELS.settings.clearApiKey),
-      setModel: call(CHANNELS.settings.setModel)
+      setModel: call(CHANNELS.settings.setModel),
+      testConnection: call(CHANNELS.settings.testConnection)
+    },
+    scan: {
+      identify: call(CHANNELS.scan.identify),
+      cancel: call(CHANNELS.scan.cancel),
+      save: call(CHANNELS.scan.save)
     },
     camera: {
       ensureAccess: call(CHANNELS.camera.ensureAccess)

@@ -54,9 +54,10 @@ export function registerIpcHandlers(
   on(CHANNELS.cards.search, (input) => searchCards(db, input))
 
   on(CHANNELS.settings.get, () => settings.view())
-  on(CHANNELS.settings.setApiKey, ({ apiKey }) => settings.setApiKey(apiKey))
-  on(CHANNELS.settings.clearApiKey, () => settings.clearApiKey())
-  on(CHANNELS.settings.setModel, ({ model }) => settings.setModel(model))
+  on(CHANNELS.settings.setActiveProvider, ({ provider }) => settings.setActiveProvider(provider))
+  on(CHANNELS.settings.setApiKey, ({ provider, apiKey }) => settings.setApiKey(provider, apiKey))
+  on(CHANNELS.settings.clearApiKey, ({ provider }) => settings.clearApiKey(provider))
+  on(CHANNELS.settings.setModel, ({ provider, model }) => settings.setModel(provider, model))
 
   on(CHANNELS.camera.ensureAccess, () => ensureCameraAccess(camera))
 }

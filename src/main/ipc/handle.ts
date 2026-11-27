@@ -52,7 +52,7 @@ export function handle<S extends z.ZodType, R>(
       return ok(await fn(parsed.data))
     } catch (error) {
       if (error instanceof AppError) {
-        return fail(error.code, error.message)
+        return fail(error.code, error.message, error.details)
       }
       logError(channel, error)
       return fail('internal', GENERIC_ERROR_MESSAGE)

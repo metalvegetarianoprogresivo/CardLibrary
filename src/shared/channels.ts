@@ -16,9 +16,16 @@ export const CHANNELS = {
   },
   settings: {
     get: 'settings:get',
+    setActiveProvider: 'settings:set-active-provider',
     setApiKey: 'settings:set-api-key',
     clearApiKey: 'settings:clear-api-key',
-    setModel: 'settings:set-model'
+    setModel: 'settings:set-model',
+    testConnection: 'settings:test-connection'
+  },
+  scan: {
+    identify: 'scan:identify',
+    cancel: 'scan:cancel',
+    save: 'scan:save'
   },
   camera: {
     ensureAccess: 'camera:ensure-access'

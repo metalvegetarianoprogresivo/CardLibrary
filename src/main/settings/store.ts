@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { AppError } from '../../shared/result'
-import { DEFAULT_MODEL } from '../../shared/schemas'
-import type { SettingsView } from '../../shared/schemas'
+import { DEFAULT_MODELS, DEFAULT_PROVIDER, ProviderIdSchema } from '../../shared/schemas'
+import type { ProviderId, ProviderView, SettingsView } from '../../shared/schemas'
 
 /** Abstraction over the OS secure storage so the store can be tested with a fake. */
 export interface Cipher {
@@ -13,37 +13,92 @@ export interface Cipher {
   decrypt(encrypted: Buffer): string
 }
 
-const FileSchema = z.object({
+/** The default of the first release; Anthropic retires it on 2026-11-30. */
+const RETIRED_ANTHROPIC_DEFAULT = 'claude-sonnet-4-5'
+
+const ProviderEntrySchema = z.object({
+  apiKey: z.string().min(1).optional(),
+  apiKeyHint: z.string().nullable().optional(),
+  model: z.string().min(1).optional()
+})
+type ProviderEntry = z.infer<typeof ProviderEntrySchema>
+
+const FileV2Schema = z.object({
+  version: z.literal(2),
+  activeProvider: ProviderIdSchema,
+  providers: z.object({
+    anthropic: ProviderEntrySchema.default({}),
+    openai: ProviderEntrySchema.default({})
+  })
+})
+type SettingsFile = z.infer<typeof FileV2Schema>
+
+/** Layout written by the first release: one Anthropic key and model at the top level. */
+const FileV1Schema = z.object({
   model: z.string().min(1).optional(),
   apiKey: z.string().optional(),
   apiKeyHint: z.string().nullable().optional()
 })
-type SettingsFile = z.infer<typeof FileSchema>
+
+export interface ProviderConfig {
+  provider: ProviderId
+  apiKey: string | null
+  model: string
+}
 
 export interface SettingsStore {
-  /** Safe view for the renderer: never contains the key. */
+  /** Safe view for the renderer: never contains a key. */
   view(): SettingsView
-  setApiKey(apiKey: string): SettingsView
-  clearApiKey(): SettingsView
-  setModel(model: string): SettingsView
-  getModel(): string
-  /** Main-process only. Decrypts the key for an outgoing service call. */
-  readApiKey(): string | null
+  setActiveProvider(provider: ProviderId): SettingsView
+  setApiKey(provider: ProviderId, apiKey: string): SettingsView
+  clearApiKey(provider: ProviderId): SettingsView
+  /** A null model restores the provider's default. */
+  setModel(provider: ProviderId, model: string | null): SettingsView
+  /** Main-process only. Decrypts the key for an outgoing service call. Defaults to the active provider. */
+  readProviderConfig(provider?: ProviderId): ProviderConfig
 }
 
 function buildHint(apiKey: string): string {
   return apiKey.length >= 16 ? `••••${apiKey.slice(-4)}` : '••••'
 }
 
+function emptyFile(): SettingsFile {
+  return {
+    version: 2,
+    activeProvider: DEFAULT_PROVIDER,
+    providers: { anthropic: {}, openai: {} }
+  }
+}
+
+/** Reads either layout. Nothing is written here: the v2 file appears on the next save. */
+function parseFile(raw: unknown): SettingsFile {
+  const v2 = FileV2Schema.safeParse(raw)
+  if (v2.success) return v2.data
+
+  const v1 = FileV1Schema.safeParse(raw)
+  if (v1.success && !(typeof raw === 'object' && raw !== null && 'version' in raw)) {
+    const file = emptyFile()
+    const entry: ProviderEntry = {}
+    if (v1.data.apiKey) {
+      entry.apiKey = v1.data.apiKey
+      entry.apiKeyHint = v1.data.apiKeyHint ?? null
+    }
+    if (v1.data.model && v1.data.model !== RETIRED_ANTHROPIC_DEFAULT) entry.model = v1.data.model
+    file.providers.anthropic = entry
+    return file
+  }
+  return emptyFile()
+}
+
 export function createSettingsStore(options: { filePath: string; cipher: Cipher }): SettingsStore {
   const { filePath, cipher } = options
 
   function load(): SettingsFile {
-    if (!existsSync(filePath)) return {}
+    if (!existsSync(filePath)) return emptyFile()
     try {
-      return FileSchema.parse(JSON.parse(readFileSync(filePath, 'utf8')))
+      return parseFile(JSON.parse(readFileSync(filePath, 'utf8')))
     } catch {
-      return {}
+      return emptyFile()
     }
   }
 
@@ -54,20 +109,45 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
     renameSync(temp, filePath)
   }
 
-  function view(): SettingsView {
-    const file = load()
-    const hasApiKey = typeof file.apiKey === 'string' && file.apiKey.length > 0
+  function providerView(file: SettingsFile, provider: ProviderId): ProviderView {
+    const entry = file.providers[provider]
+    const hasApiKey = typeof entry.apiKey === 'string' && entry.apiKey.length > 0
     return {
       hasApiKey,
-      apiKeyHint: hasApiKey ? (file.apiKeyHint ?? null) : null,
-      model: file.model ?? DEFAULT_MODEL
+      apiKeyHint: hasApiKey ? (entry.apiKeyHint ?? null) : null,
+      model: entry.model ?? DEFAULT_MODELS[provider],
+      defaultModel: DEFAULT_MODELS[provider]
     }
+  }
+
+  function view(): SettingsView {
+    const file = load()
+    return {
+      activeProvider: file.activeProvider,
+      providers: {
+        anthropic: providerView(file, 'anthropic'),
+        openai: providerView(file, 'openai')
+      }
+    }
+  }
+
+  function update(provider: ProviderId, change: (entry: ProviderEntry) => ProviderEntry): void {
+    const file = load()
+    file.providers[provider] = change({ ...file.providers[provider] })
+    save(file)
   }
 
   return {
     view,
 
-    setApiKey(apiKey) {
+    setActiveProvider(provider) {
+      const parsed = ProviderIdSchema.safeParse(provider)
+      if (!parsed.success) throw new AppError('validation', 'El proveedor no es válido.')
+      save({ ...load(), activeProvider: parsed.data })
+      return view()
+    },
+
+    setApiKey(provider, apiKey) {
       const trimmed = apiKey.trim()
       if (trimmed.length === 0) {
         throw new AppError('validation', 'La clave no puede estar vacía.')
@@ -76,37 +156,47 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
       if (reason) throw new AppError('unavailable', reason)
 
       const encrypted = cipher.encrypt(trimmed).toString('base64')
-      save({ ...load(), apiKey: encrypted, apiKeyHint: buildHint(trimmed) })
+      update(provider, (entry) => ({
+        ...entry,
+        apiKey: encrypted,
+        apiKeyHint: buildHint(trimmed)
+      }))
       return view()
     },
 
-    clearApiKey() {
-      const next = load()
-      delete next.apiKey
-      delete next.apiKeyHint
-      save(next)
+    clearApiKey(provider) {
+      update(provider, (entry) => {
+        const { apiKey: _key, apiKeyHint: _hint, ...rest } = entry
+        return rest
+      })
       return view()
     },
 
-    setModel(model) {
+    setModel(provider, model) {
+      if (model === null) {
+        update(provider, (entry) => {
+          const { model: _model, ...rest } = entry
+          return rest
+        })
+        return view()
+      }
       const trimmed = model.trim()
       if (trimmed.length === 0) {
         throw new AppError('validation', 'El modelo no puede estar vacío.')
       }
-      save({ ...load(), model: trimmed })
+      update(provider, (entry) => ({ ...entry, model: trimmed }))
       return view()
     },
 
-    getModel() {
-      return load().model ?? DEFAULT_MODEL
-    },
-
-    readApiKey() {
+    readProviderConfig(requested) {
       const file = load()
-      if (!file.apiKey) return null
+      const provider = requested ?? file.activeProvider
+      const entry = file.providers[provider]
+      const model = entry.model ?? DEFAULT_MODELS[provider]
+      if (!entry.apiKey) return { provider, apiKey: null, model }
       const reason = cipher.unavailableReason()
       if (reason) throw new AppError('unavailable', reason)
-      return cipher.decrypt(Buffer.from(file.apiKey, 'base64'))
+      return { provider, apiKey: cipher.decrypt(Buffer.from(entry.apiKey, 'base64')), model }
     }
   }
 }

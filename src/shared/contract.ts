@@ -2,6 +2,12 @@ import { z } from 'zod'
 import { CHANNELS } from './channels'
 import type { Result } from './result'
 import {
+  IdentifyRequestSchema,
+  ScanCancelRequestSchema,
+  ScanSaveRequestSchema
+} from './identify'
+import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
+import {
   CardCreateInputSchema,
   CardListInputSchema,
   CardSearchInputSchema,
@@ -9,6 +15,8 @@ import {
   FolderCreateInputSchema,
   FolderUpdateInputSchema,
   IdRequestSchema,
+  ProviderRequestSchema,
+  SetActiveProviderInputSchema,
   SetApiKeyInputSchema,
   SetModelInputSchema
 } from './schemas'
@@ -21,7 +29,9 @@ import type {
   CardUpdateInput,
   Folder,
   IdRequest,
-  SettingsView
+  ProviderId,
+  SettingsView,
+  TestConnectionResult
 } from './schemas'
 
 const noPayload = z.undefined()
@@ -42,9 +52,14 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.cards.delete]: IdRequestSchema,
   [CHANNELS.cards.search]: CardSearchInputSchema,
   [CHANNELS.settings.get]: noPayload,
+  [CHANNELS.settings.setActiveProvider]: SetActiveProviderInputSchema,
   [CHANNELS.settings.setApiKey]: SetApiKeyInputSchema,
-  [CHANNELS.settings.clearApiKey]: noPayload,
+  [CHANNELS.settings.clearApiKey]: ProviderRequestSchema,
   [CHANNELS.settings.setModel]: SetModelInputSchema,
+  [CHANNELS.settings.testConnection]: ProviderRequestSchema,
+  [CHANNELS.scan.identify]: IdentifyRequestSchema,
+  [CHANNELS.scan.cancel]: ScanCancelRequestSchema,
+  [CHANNELS.scan.save]: ScanSaveRequestSchema,
   [CHANNELS.camera.ensureAccess]: noPayload
 } as const
 
@@ -68,9 +83,26 @@ export interface ApiContract {
   [CHANNELS.cards.delete]: { request: IdRequest; response: null }
   [CHANNELS.cards.search]: { request: CardSearchRequest; response: Card[] }
   [CHANNELS.settings.get]: { request: undefined; response: SettingsView }
-  [CHANNELS.settings.setApiKey]: { request: { apiKey: string }; response: SettingsView }
-  [CHANNELS.settings.clearApiKey]: { request: undefined; response: SettingsView }
-  [CHANNELS.settings.setModel]: { request: { model: string }; response: SettingsView }
+  [CHANNELS.settings.setActiveProvider]: {
+    request: { provider: ProviderId }
+    response: SettingsView
+  }
+  [CHANNELS.settings.setApiKey]: {
+    request: { provider: ProviderId; apiKey: string }
+    response: SettingsView
+  }
+  [CHANNELS.settings.clearApiKey]: { request: { provider: ProviderId }; response: SettingsView }
+  [CHANNELS.settings.setModel]: {
+    request: { provider: ProviderId; model: string | null }
+    response: SettingsView
+  }
+  [CHANNELS.settings.testConnection]: {
+    request: { provider: ProviderId }
+    response: TestConnectionResult
+  }
+  [CHANNELS.scan.identify]: { request: IdentifyRequest; response: IdentifyResult }
+  [CHANNELS.scan.cancel]: { request: { requestId: string }; response: null }
+  [CHANNELS.scan.save]: { request: ScanSaveRequest; response: ScanSaveResult }
   [CHANNELS.camera.ensureAccess]: { request: undefined; response: CameraAccessResult }
 }
 
@@ -97,9 +129,16 @@ export interface WindowApi {
   }
   settings: {
     get: ApiFn<typeof CHANNELS.settings.get>
+    setActiveProvider: ApiFn<typeof CHANNELS.settings.setActiveProvider>
     setApiKey: ApiFn<typeof CHANNELS.settings.setApiKey>
     clearApiKey: ApiFn<typeof CHANNELS.settings.clearApiKey>
     setModel: ApiFn<typeof CHANNELS.settings.setModel>
+    testConnection: ApiFn<typeof CHANNELS.settings.testConnection>
+  }
+  scan: {
+    identify: ApiFn<typeof CHANNELS.scan.identify>
+    cancel: ApiFn<typeof CHANNELS.scan.cancel>
+    save: ApiFn<typeof CHANNELS.scan.save>
   }
   camera: {
     ensureAccess: ApiFn<typeof CHANNELS.camera.ensureAccess>

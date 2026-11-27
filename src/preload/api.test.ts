@@ -5,7 +5,7 @@ import { createApi } from './api'
 describe('createApi', () => {
   it('exposes only typed domain groups with named functions', () => {
     const api = createApi(vi.fn())
-    expect(Object.keys(api).sort()).toEqual(['camera', 'cards', 'folders', 'settings'])
+    expect(Object.keys(api).sort()).toEqual(['camera', 'cards', 'folders', 'scan', 'settings'])
 
     const forbidden = ['ipcRenderer', 'send', 'on', 'invoke', 'once', 'removeListener', 'sendSync']
     for (const key of forbidden) {
@@ -35,9 +35,14 @@ describe('createApi', () => {
       api.cards.delete,
       api.cards.search,
       api.settings.get,
+      api.settings.setActiveProvider,
       api.settings.setApiKey,
       api.settings.clearApiKey,
       api.settings.setModel,
+      api.settings.testConnection,
+      api.scan.identify,
+      api.scan.cancel,
+      api.scan.save,
       api.camera.ensureAccess
     ]
     for (const fn of calls) (fn as (payload?: unknown) => unknown)({})
