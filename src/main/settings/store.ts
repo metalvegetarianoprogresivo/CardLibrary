@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { z } from 'zod'
+import { SetVerificationInputSchema } from '../../shared/catalog'
+import type { SetVerificationInput } from '../../shared/catalog'
 import { AppError } from '../../shared/result'
 import {
   DEFAULT_MODELS,
@@ -36,7 +38,7 @@ const FileV2Schema = z.object({
     anthropic: ProviderEntrySchema.default({}),
     openai: ProviderEntrySchema.default({})
   }),
-  verification: VerificationSettingsSchema.partial().optional()
+  verification: VerificationSettingsSchema.partial().optional().catch(undefined)
 })
 type SettingsFile = z.infer<typeof FileV2Schema>
 
@@ -61,6 +63,7 @@ export interface SettingsStore {
   clearApiKey(provider: ProviderId): SettingsView
   /** A null model restores the provider's default. */
   setModel(provider: ProviderId, model: string | null): SettingsView
+  setVerification(change: SetVerificationInput): SettingsView
   /** Main-process only. Decrypts the key for an outgoing service call. Defaults to the active provider. */
   readProviderConfig(provider?: ProviderId): ProviderConfig
 }
@@ -196,6 +199,14 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
         throw new AppError('validation', 'El modelo no puede estar vacío.')
       }
       update(provider, (entry) => ({ ...entry, model: trimmed }))
+      return view()
+    },
+
+    setVerification(change) {
+      const parsed = SetVerificationInputSchema.safeParse(change)
+      if (!parsed.success) throw new AppError('validation', 'La configuración de verificación no es válida.')
+      const file = load()
+      save({ ...file, verification: { ...file.verification, ...parsed.data } })
       return view()
     },
 

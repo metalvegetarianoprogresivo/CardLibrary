@@ -6,6 +6,7 @@ import type { Card, Folder } from '../../shared/schemas'
 import { openDatabase } from '../db/database'
 import type { Db } from '../db/database'
 import { createImageStore } from '../db/images'
+import type { CatalogService } from '../services/catalog/service'
 import type { IdentifyService } from '../services/identify'
 import type { SettingsStore } from '../settings/store'
 import { createSettingsStore } from '../settings/store'
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const SECRET = 'sk-ant-api03-NEVERLEAKTHISKEY-0000'
+const REQUEST_UUID = '3f1c4a7e-6a1d-4c58-9d0e-3e0f5f0a9a11'
 
 let db: Db
 let settings: SettingsStore
@@ -58,7 +60,13 @@ beforeEach(() => {
       getCameraStatus: () => 'granted',
       askForCameraAccess: async () => true
     },
-    identify: identify as unknown as IdentifyService
+    identify: identify as unknown as IdentifyService,
+    catalog: {
+      verify: vi.fn(),
+      verifySaved: vi.fn(),
+      cancel: vi.fn(),
+      previewImage: vi.fn()
+    } as unknown as CatalogService
   })
   channelsRegistered = [...fake.listeners.keys()]
 })
@@ -109,7 +117,15 @@ describe('registerIpcHandlers', () => {
     [CHANNELS.settings.setApiKey, { provider: 'google', apiKey: 'sk-x' }],
     [CHANNELS.settings.setModel, { provider: 'openai', model: '' }],
     [CHANNELS.settings.setActiveProvider, { provider: 'google' }],
-    [CHANNELS.settings.clearApiKey, undefined]
+    [CHANNELS.settings.clearApiKey, undefined],
+    [CHANNELS.settings.setVerification, { enabled: 'yes' }],
+    [CHANNELS.settings.setVerification, { currency: 'MXN' }],
+    [CHANNELS.settings.setVerification, { enabled: true, baseUrl: 'https://evil.example' }],
+    [CHANNELS.catalog.verify, { requestId: 'nope', game: 'mtg', name: 'x' }],
+    [CHANNELS.catalog.verify, { requestId: REQUEST_UUID, game: 'mtg', name: 'x', url: 'https://x' }],
+    [CHANNELS.catalog.verifySaved, { requestId: REQUEST_UUID, id: 'x' }],
+    [CHANNELS.catalog.cancel, { requestId: 'nope' }],
+    [CHANNELS.catalog.previewImage, { requestId: REQUEST_UUID, url: 42 }]
   ])('rejects invalid payload on %s without side effects', async (channel, payload) => {
     const result = await invoke(channel, payload)
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
@@ -118,6 +134,7 @@ describe('registerIpcHandlers', () => {
     expect(settings.view().providers.anthropic.hasApiKey).toBe(false)
     expect(settings.view().providers.openai.hasApiKey).toBe(false)
     expect(settings.view().activeProvider).toBe('anthropic')
+    expect(settings.view().verification).toEqual({ enabled: true, currency: 'USD' })
   })
 
   it('returns a typed failure for unknown ids and missing folder references', async () => {
