@@ -23,12 +23,12 @@
 
 ## 4. Folders and cards data layer and IPC
 
-- [ ] 4.1 Implement folder data functions (create, list, get, update, delete) with parent existence check, cycle prevention and non-empty deletion refusal; verify tests for every scenario in the folders spec
-- [ ] 4.2 Implement card create with identical-card merge by summing `qty` (null-safe identity comparison); verify tests for merge, differing position, and null optional fields
-- [ ] 4.3 Implement card get, list (filters by game and folder with descendants, sorting) and update/delete; verify tests for each inventory spec scenario including `updated_at` refresh and missing folder
-- [ ] 4.4 Implement the FTS query builder and `cards.search` (sanitized terms, prefix, AND, accent-insensitive); verify tests for prefix, accents, multi-term, special characters and empty search
-- [ ] 4.5 Register folder and card IPC handlers through the validated helper and wire them in `src/main`; verify handler tests reject invalid payloads without side effects
-- [ ] 4.6 Implement the preload script exposing typed `window.api.folders` and `window.api.cards` via `contextBridge` with no raw `ipcRenderer`; verify renderer type checking fails on a wrong call and `window.api` has no generic accessors
+- [x] 4.1 Implement folder data functions (create, list, get, update, delete) with parent existence check, cycle prevention and non-empty deletion refusal; verify tests for every scenario in the folders spec
+- [x] 4.2 Implement card create with identical-card merge by summing `qty` (null-safe identity comparison); verify tests for merge, differing position, and null optional fields
+- [x] 4.3 Implement card get, list (filters by game and folder with descendants, sorting) and update/delete; verify tests for each inventory spec scenario including `updated_at` refresh and missing folder
+- [x] 4.4 Implement the FTS query builder and `cards.search` (sanitized terms, prefix, AND, accent-insensitive); verify tests for prefix, accents, multi-term, special characters and empty search
+- [x] 4.5 Register folder and card IPC handlers through the validated helper and wire them in `src/main`; verify handler tests reject invalid payloads without side effects
+- [x] 4.6 Implement the preload script exposing typed `window.api.folders` and `window.api.cards` via `contextBridge` with no raw `ipcRenderer`; verify renderer type checking fails on a wrong call and `window.api` has no generic accessors
 
 ## 5. App shell and security
 

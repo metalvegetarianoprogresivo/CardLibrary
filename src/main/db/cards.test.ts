@@ -1,0 +1,216 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } from './cards'
+import { openDatabase } from './database'
+import type { Db } from './database'
+import { createFolder } from './folders'
+
+let db: Db
+beforeEach(() => {
+  db = openDatabase(':memory:')
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const count = () => (db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number }).n
+
+describe('createCard', () => {
+  it('applies defaults for a minimal card', () => {
+    const card = createCard(db, { game: 'mtg', name: 'Lightning Bolt' })
+    expect(card).toMatchObject({
+      game: 'mtg',
+      name: 'Lightning Bolt',
+      qty: 1,
+      finish: 'Normal',
+      condition: 'NM',
+      folder_id: null
+    })
+    expect(card.created_at).toBe(card.updated_at)
+    expect(Number.isNaN(Date.parse(card.created_at))).toBe(false)
+  })
+
+  it('rejects invalid enumerations and quantities', () => {
+    expect(() => createCard(db, { game: 'mtg', name: 'x', condition: 'MINT' as never })).toThrow()
+    expect(() => createCard(db, { game: 'mtg', name: 'x', finish: 'Shiny' as never })).toThrow()
+    expect(() => createCard(db, { game: 'mtg', name: 'x', qty: 0 })).toThrow()
+    expect(() => createCard(db, { game: 'mtg', name: 'x', qty: 1.5 })).toThrow()
+    expect(count()).toBe(0)
+  })
+
+  it('rejects a folder that does not exist', () => {
+    expect(() => createCard(db, { game: 'mtg', name: 'x', folder_id: 77 })).toThrowError(
+      expect.objectContaining({ code: 'invalid_reference' })
+    )
+  })
+})
+
+describe('identical card merge', () => {
+  const base = {
+    game: 'mtg',
+    name: 'Lightning Bolt',
+    set_name: 'Alpha',
+    set_code: 'LEA',
+    number: '161',
+    lang: 'en'
+  } as const
+
+  it('adds the quantity to an identical card instead of creating a row', () => {
+    const first = createCard(db, { ...base, qty: 2 })
+    const merged = createCard(db, { ...base, qty: 1 })
+    expect(merged.id).toBe(first.id)
+    expect(merged.qty).toBe(3)
+    expect(count()).toBe(1)
+  })
+
+  it('creates a separate card when only the position differs', () => {
+    createCard(db, { ...base, position: 'Página 1' })
+    createCard(db, { ...base, position: 'Página 2' })
+    expect(count()).toBe(2)
+  })
+
+  it.each([
+    ['finish', { finish: 'Foil' }],
+    ['condition', { condition: 'LP' }],
+    ['lang', { lang: 'es' }],
+    ['number', { number: '162' }],
+    ['set_code', { set_code: 'LEB' }]
+  ] as const)('does not merge when %s differs', (_field, override) => {
+    createCard(db, base)
+    createCard(db, { ...base, ...override })
+    expect(count()).toBe(2)
+  })
+
+  it('does not merge across folders but does within one', () => {
+    const folder = createFolder(db, { name: 'F', place: null, parent_id: null })
+    createCard(db, base)
+    createCard(db, { ...base, folder_id: folder.id })
+    expect(count()).toBe(2)
+    createCard(db, { ...base, folder_id: folder.id })
+    expect(count()).toBe(2)
+  })
+
+  it('treats absent optional fields as equal', () => {
+    createCard(db, { game: 'pokemon', name: 'Pikachu' })
+    const merged = createCard(db, { game: 'pokemon', name: 'Pikachu', qty: 4 })
+    expect(merged.qty).toBe(5)
+    expect(count()).toBe(1)
+  })
+
+  it('treats blank and missing optional values as equal', () => {
+    createCard(db, { game: 'pokemon', name: 'Pikachu', position: '' })
+    createCard(db, { game: 'pokemon', name: 'Pikachu' })
+    expect(count()).toBe(1)
+  })
+})
+
+describe('getCard / deleteCard', () => {
+  it('returns not_found for unknown ids', () => {
+    expect(() => getCard(db, 1)).toThrowError(expect.objectContaining({ code: 'not_found' }))
+    expect(() => deleteCard(db, 1)).toThrowError(expect.objectContaining({ code: 'not_found' }))
+  })
+
+  it('removes a deleted card from lists and search', () => {
+    const card = createCard(db, { game: 'mtg', name: 'Bolt' })
+    deleteCard(db, card.id)
+    expect(listCards(db)).toHaveLength(0)
+    expect(searchCards(db, { query: 'bolt' })).toHaveLength(0)
+  })
+})
+
+describe('updateCard', () => {
+  it('persists edits and refreshes updated_at', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T10:00:00.000Z'))
+    const card = createCard(db, { game: 'mtg', name: 'Bolt' })
+
+    vi.setSystemTime(new Date('2026-01-02T10:00:00.000Z'))
+    const updated = updateCard(db, card.id, { name: 'Chain Lightning', position: 'Página 3' })
+
+    expect(updated).toMatchObject({ name: 'Chain Lightning', position: 'Página 3' })
+    expect(updated.created_at).toBe(card.created_at)
+    expect(updated.updated_at).not.toBe(card.updated_at)
+    expect(updated.updated_at).toBe('2026-01-02T10:00:00.000Z')
+  })
+
+  it('keeps untouched fields and allows clearing nullable ones', () => {
+    const card = createCard(db, { game: 'mtg', name: 'Bolt', position: 'P1', qty: 3 })
+    const updated = updateCard(db, card.id, { position: null })
+    expect(updated.position).toBeNull()
+    expect(updated.qty).toBe(3)
+  })
+
+  it('rejects a folder that does not exist and leaves the card unchanged', () => {
+    const card = createCard(db, { game: 'mtg', name: 'Bolt' })
+    expect(() => updateCard(db, card.id, { folder_id: 99 })).toThrowError(
+      expect.objectContaining({ code: 'invalid_reference' })
+    )
+    expect(getCard(db, card.id)).toEqual(card)
+  })
+
+  it('re-validates the resulting card', () => {
+    const card = createCard(db, { game: 'mtg', name: 'Bolt' })
+    expect(() => updateCard(db, card.id, { name: '   ' })).toThrow()
+    expect(() => updateCard(db, card.id, { qty: 0 })).toThrow()
+    expect(getCard(db, card.id)).toEqual(card)
+  })
+
+  it('reports not_found for unknown ids', () => {
+    expect(() => updateCard(db, 123, { name: 'x' })).toThrowError(
+      expect.objectContaining({ code: 'not_found' })
+    )
+  })
+})
+
+describe('listCards', () => {
+  it('filters by game', () => {
+    createCard(db, { game: 'mtg', name: 'Bolt' })
+    createCard(db, { game: 'pokemon', name: 'Pikachu' })
+    expect(listCards(db, { game: 'pokemon' }).map((c) => c.name)).toEqual(['Pikachu'])
+  })
+
+  it('filters by folder, optionally with descendants', () => {
+    const root = createFolder(db, { name: 'Binder', place: null, parent_id: null })
+    const page = createFolder(db, { name: 'Página 1', place: null, parent_id: root.id })
+    const other = createFolder(db, { name: 'Otra', place: null, parent_id: null })
+    createCard(db, { game: 'mtg', name: 'En raíz', folder_id: root.id })
+    createCard(db, { game: 'mtg', name: 'En página', folder_id: page.id })
+    createCard(db, { game: 'mtg', name: 'En otra', folder_id: other.id })
+    createCard(db, { game: 'mtg', name: 'Sin carpeta' })
+
+    expect(listCards(db, { folder_id: root.id }).map((c) => c.name)).toEqual(['En raíz'])
+    expect(
+      listCards(db, { folder_id: root.id, include_descendants: true }).map((c) => c.name)
+    ).toEqual(['En página', 'En raíz'])
+  })
+
+  it('sorts by name ignoring accents and case', () => {
+    for (const name of ['zubat', 'Éevee', 'abra', 'Ámbar', 'eevee tag']) {
+      createCard(db, { game: 'pokemon', name })
+    }
+    expect(listCards(db, { sort_by: 'name' }).map((c) => c.name)).toEqual([
+      'abra',
+      'Ámbar',
+      'Éevee',
+      'eevee tag',
+      'zubat'
+    ])
+    expect(listCards(db, { sort_by: 'name', sort_dir: 'desc' }).map((c) => c.name)[0]).toBe('zubat')
+  })
+
+  it('sorts by number numerically, by set, by rarity and by creation date', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    createCard(db, { game: 'mtg', name: 'A', number: '10', set_name: 'Zendikar', rarity: 'rare' })
+    vi.setSystemTime(new Date('2026-01-02T00:00:00Z'))
+    createCard(db, { game: 'mtg', name: 'B', number: '9', set_name: 'Ámbar', rarity: 'common' })
+    vi.setSystemTime(new Date('2026-01-03T00:00:00Z'))
+    createCard(db, { game: 'mtg', name: 'C', number: '100', set_name: 'Bolsa', rarity: 'uncommon' })
+
+    const names = (sort_by: 'number' | 'set' | 'rarity' | 'created_at', sort_dir?: 'desc') =>
+      listCards(db, { sort_by, sort_dir }).map((c) => c.name)
+    expect(names('number')).toEqual(['B', 'A', 'C'])
+    expect(names('set')).toEqual(['B', 'C', 'A'])
+    expect(names('rarity')).toEqual(['B', 'A', 'C'])
+    expect(names('created_at', 'desc')).toEqual(['C', 'B', 'A'])
+  })
+})

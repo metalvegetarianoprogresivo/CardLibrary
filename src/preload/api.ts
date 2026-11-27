@@ -1,0 +1,43 @@
+import { CHANNELS } from '../shared/channels'
+import type { ApiContract, WindowApi } from '../shared/contract'
+import type { Result } from '../shared/result'
+
+export type Invoke = (channel: string, payload?: unknown) => Promise<unknown>
+
+/**
+ * Builds the `window.api` object. Every method is a fixed, named channel call; nothing generic
+ * (no `send`, `on` or raw `invoke`) is exposed. `invoke` is injected so this stays testable.
+ */
+export function createApi(invoke: Invoke): WindowApi {
+  const call =
+    <C extends keyof ApiContract>(channel: C) =>
+    (payload?: ApiContract[C]['request']) =>
+      invoke(channel, payload) as Promise<Result<ApiContract[C]['response']>>
+
+  return {
+    folders: {
+      create: call(CHANNELS.folders.create),
+      list: call(CHANNELS.folders.list),
+      get: call(CHANNELS.folders.get),
+      update: call(CHANNELS.folders.update),
+      delete: call(CHANNELS.folders.delete)
+    },
+    cards: {
+      create: call(CHANNELS.cards.create),
+      get: call(CHANNELS.cards.get),
+      list: call(CHANNELS.cards.list),
+      update: call(CHANNELS.cards.update),
+      delete: call(CHANNELS.cards.delete),
+      search: call(CHANNELS.cards.search)
+    },
+    settings: {
+      get: call(CHANNELS.settings.get),
+      setApiKey: call(CHANNELS.settings.setApiKey),
+      clearApiKey: call(CHANNELS.settings.clearApiKey),
+      setModel: call(CHANNELS.settings.setModel)
+    },
+    camera: {
+      ensureAccess: call(CHANNELS.camera.ensureAccess)
+    }
+  }
+}
