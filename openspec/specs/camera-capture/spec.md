@@ -74,17 +74,17 @@ The system SHALL declare the macOS camera usage description and, for hardened-ru
 - **THEN** its Info.plist contains a Spanish camera usage description and its entitlements include camera access
 
 ### Requirement: Full-resolution capture
-The system SHALL capture a still frame at the camera's full video resolution and encode it as JPEG when the user presses Capturar, then display the captured image on the page. The scaffold SHALL NOT send or store the image.
+The system SHALL capture a still frame at the camera's full video resolution and encode it as JPEG when the user presses Capturar, display the captured image on the page, and hand it to card identification. The captured image SHALL be held in memory only: no file SHALL be written and no database row created until the user saves the card, and the renderer itself SHALL make no network request.
 
 #### Scenario: Capture
 - **WHEN** the user presses Capturar with a live preview
-- **THEN** the captured JPEG is shown with its pixel dimensions equal to the stream's video dimensions
+- **THEN** the captured JPEG is shown with its pixel dimensions equal to the stream's video dimensions and identification starts
 
 #### Scenario: No persistence or upload
-- **WHEN** an image is captured
-- **THEN** no file is written, no database row is created, and no network request is made
+- **WHEN** an image is captured and has not been saved
+- **THEN** no file is written, no database row is created, and the renderer makes no network request (the only outbound transmission is the identification request made by the main process)
 
 #### Scenario: Retake
 - **WHEN** the user discards the captured image
-- **THEN** the live preview is shown again
+- **THEN** nothing is stored and the live preview is shown again
 
