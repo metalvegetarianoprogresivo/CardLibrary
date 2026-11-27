@@ -1,6 +1,21 @@
 import { z } from 'zod'
 import { CHANNELS } from './channels'
 import type { Result } from './result'
+import {
+  CatalogCancelInputSchema,
+  PreviewImageInputSchema,
+  SetVerificationInputSchema,
+  VerifyInputSchema,
+  VerifySavedInputSchema
+} from './catalog'
+import type {
+  PreviewImageInput,
+  PreviewImageResult,
+  SetVerificationInput,
+  VerificationResult,
+  VerifyInput,
+  VerifySavedInput
+} from './catalog'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
@@ -53,6 +68,11 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.settings.clearApiKey]: ProviderRequestSchema,
   [CHANNELS.settings.setModel]: SetModelInputSchema,
   [CHANNELS.settings.testConnection]: ProviderRequestSchema,
+  [CHANNELS.settings.setVerification]: SetVerificationInputSchema,
+  [CHANNELS.catalog.verify]: VerifyInputSchema,
+  [CHANNELS.catalog.verifySaved]: VerifySavedInputSchema,
+  [CHANNELS.catalog.cancel]: CatalogCancelInputSchema,
+  [CHANNELS.catalog.previewImage]: PreviewImageInputSchema,
   [CHANNELS.scan.identify]: IdentifyRequestSchema,
   [CHANNELS.scan.cancel]: ScanCancelRequestSchema,
   [CHANNELS.scan.save]: ScanSaveRequestSchema,
@@ -96,6 +116,14 @@ export interface ApiContract {
     request: { provider: ProviderId }
     response: TestConnectionResult
   }
+  [CHANNELS.settings.setVerification]: {
+    request: SetVerificationInput
+    response: SettingsView
+  }
+  [CHANNELS.catalog.verify]: { request: VerifyInput; response: VerificationResult }
+  [CHANNELS.catalog.verifySaved]: { request: VerifySavedInput; response: VerificationResult }
+  [CHANNELS.catalog.cancel]: { request: { requestId: string }; response: null }
+  [CHANNELS.catalog.previewImage]: { request: PreviewImageInput; response: PreviewImageResult }
   [CHANNELS.scan.identify]: { request: IdentifyRequest; response: IdentifyResult }
   [CHANNELS.scan.cancel]: { request: { requestId: string }; response: null }
   [CHANNELS.scan.save]: { request: ScanSaveRequest; response: ScanSaveResult }
@@ -130,6 +158,13 @@ export interface WindowApi {
     clearApiKey: ApiFn<typeof CHANNELS.settings.clearApiKey>
     setModel: ApiFn<typeof CHANNELS.settings.setModel>
     testConnection: ApiFn<typeof CHANNELS.settings.testConnection>
+    setVerification: ApiFn<typeof CHANNELS.settings.setVerification>
+  }
+  catalog: {
+    verify: ApiFn<typeof CHANNELS.catalog.verify>
+    verifySaved: ApiFn<typeof CHANNELS.catalog.verifySaved>
+    cancel: ApiFn<typeof CHANNELS.catalog.cancel>
+    previewImage: ApiFn<typeof CHANNELS.catalog.previewImage>
   }
   scan: {
     identify: ApiFn<typeof CHANNELS.scan.identify>

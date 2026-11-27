@@ -211,9 +211,26 @@ export const ProviderViewSchema = z.object({
 })
 export type ProviderView = z.infer<typeof ProviderViewSchema>
 
+export const CURRENCIES = ['USD', 'EUR'] as const
+export const CurrencySchema = z.enum(CURRENCIES)
+export type Currency = z.infer<typeof CurrencySchema>
+export const DEFAULT_CURRENCY: Currency = 'USD'
+
+export const VerificationSettingsSchema = z.object({
+  enabled: z.boolean(),
+  currency: CurrencySchema
+})
+export type VerificationSettings = z.infer<typeof VerificationSettingsSchema>
+
+export const DEFAULT_VERIFICATION: VerificationSettings = {
+  enabled: true,
+  currency: DEFAULT_CURRENCY
+}
+
 export const SettingsViewSchema = z.object({
   activeProvider: ProviderIdSchema,
-  providers: z.object({ anthropic: ProviderViewSchema, openai: ProviderViewSchema })
+  providers: z.object({ anthropic: ProviderViewSchema, openai: ProviderViewSchema }),
+  verification: VerificationSettingsSchema
 })
 export type SettingsView = z.infer<typeof SettingsViewSchema>
 
@@ -248,27 +265,3 @@ export interface CameraAccessResult {
   status: CameraAccessStatus
   platform: CameraPlatform
 }
-
-// ---------------------------------------------------------------------------
-// External service stubs (implemented by later changes)
-// ---------------------------------------------------------------------------
-
-export const CardLookupInputSchema = z.object({
-  name: z.string().min(1),
-  set_code: z.string().nullish(),
-  number: z.string().nullish()
-})
-export type CardLookupInput = z.infer<typeof CardLookupInputSchema>
-
-export const CardLookupResultSchema = z.object({
-  external_id: z.string(),
-  name: z.string(),
-  set_name: z.string().nullable(),
-  set_code: z.string().nullable(),
-  number: z.string().nullable(),
-  rarity: z.string().nullable(),
-  official_image_url: z.string().nullable(),
-  price_ref: z.number().nullable(),
-  price_currency: z.string().nullable()
-})
-export type CardLookupResult = z.infer<typeof CardLookupResultSchema>

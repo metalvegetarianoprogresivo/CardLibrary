@@ -2,7 +2,13 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { AppError } from '../../shared/result'
-import { DEFAULT_MODELS, DEFAULT_PROVIDER, ProviderIdSchema } from '../../shared/schemas'
+import {
+  DEFAULT_MODELS,
+  DEFAULT_PROVIDER,
+  DEFAULT_VERIFICATION,
+  ProviderIdSchema,
+  VerificationSettingsSchema
+} from '../../shared/schemas'
 import type { ProviderId, ProviderView, SettingsView } from '../../shared/schemas'
 
 /** Abstraction over the OS secure storage so the store can be tested with a fake. */
@@ -29,7 +35,8 @@ const FileV2Schema = z.object({
   providers: z.object({
     anthropic: ProviderEntrySchema.default({}),
     openai: ProviderEntrySchema.default({})
-  })
+  }),
+  verification: VerificationSettingsSchema.partial().optional()
 })
 type SettingsFile = z.infer<typeof FileV2Schema>
 
@@ -127,7 +134,8 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
       providers: {
         anthropic: providerView(file, 'anthropic'),
         openai: providerView(file, 'openai')
-      }
+      },
+      verification: { ...DEFAULT_VERIFICATION, ...file.verification }
     }
   }
 

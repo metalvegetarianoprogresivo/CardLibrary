@@ -20,12 +20,19 @@ export const CHANNELS = {
     setApiKey: 'settings:set-api-key',
     clearApiKey: 'settings:clear-api-key',
     setModel: 'settings:set-model',
-    testConnection: 'settings:test-connection'
+    testConnection: 'settings:test-connection',
+    setVerification: 'settings:set-verification'
   },
   scan: {
     identify: 'scan:identify',
     cancel: 'scan:cancel',
     save: 'scan:save'
+  },
+  catalog: {
+    verify: 'catalog:verify',
+    verifySaved: 'catalog:verify-saved',
+    cancel: 'catalog:cancel',
+    previewImage: 'catalog:preview-image'
   },
   camera: {
     ensureAccess: 'camera:ensure-access'

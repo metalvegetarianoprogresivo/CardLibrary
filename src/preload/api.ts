@@ -36,7 +36,14 @@ export function createApi(invoke: Invoke): WindowApi {
       setApiKey: call(CHANNELS.settings.setApiKey),
       clearApiKey: call(CHANNELS.settings.clearApiKey),
       setModel: call(CHANNELS.settings.setModel),
-      testConnection: call(CHANNELS.settings.testConnection)
+      testConnection: call(CHANNELS.settings.testConnection),
+      setVerification: call(CHANNELS.settings.setVerification)
+    },
+    catalog: {
+      verify: call(CHANNELS.catalog.verify),
+      verifySaved: call(CHANNELS.catalog.verifySaved),
+      cancel: call(CHANNELS.catalog.cancel),
+      previewImage: call(CHANNELS.catalog.previewImage)
     },
     scan: {
       identify: call(CHANNELS.scan.identify),

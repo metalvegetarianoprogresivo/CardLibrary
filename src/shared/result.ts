@@ -21,10 +21,12 @@ export const ERROR_CODES = [
 export type ErrorCode = (typeof ERROR_CODES)[number]
 
 export const ERROR_PROVIDERS = ['anthropic', 'openai'] as const
+export const ERROR_SERVICES = ['scryfall', 'tcgdex'] as const
 
 /** Optional structured context that is safe to show: never secrets or raw provider payloads. */
 export interface ErrorDetails {
   provider?: (typeof ERROR_PROVIDERS)[number]
+  service?: (typeof ERROR_SERVICES)[number]
   retryAfterSeconds?: number
 }
 
