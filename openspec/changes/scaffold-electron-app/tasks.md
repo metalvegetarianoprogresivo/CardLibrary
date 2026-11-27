@@ -32,11 +32,11 @@
 
 ## 5. App shell and security
 
-- [ ] 5.1 Create the main window with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation and `window.open` denial, and macOS/Windows/Linux lifecycle behavior; verify a test or launch check of web preferences and that external navigation is blocked
-- [ ] 5.2 Implement the production `app://renderer` protocol and apply the strict CSP (headers for the protocol, `<meta>` in dev); verify a remote script and an external `fetch` are blocked in both modes
-- [ ] 5.3 Implement `setPermissionRequestHandler`/`setPermissionCheckHandler` allowing only video `media` from the app origin; verify unit tests for allowed and denied cases including other origins and non-video media
-- [ ] 5.4 Build the renderer layout with Spanish navigation (Colección, Escanear, Carpetas, Respaldo, Ajustes), CSS Modules tokens and light/dark theme from the OS; verify the theme switches live when the OS preference changes
-- [ ] 5.5 Add placeholder Carpetas and Respaldo pages with Spanish "próximamente" content; verify they render and are reachable from navigation
+- [x] 5.1 Create the main window with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation and `window.open` denial, and macOS/Windows/Linux lifecycle behavior; verify a test or launch check of web preferences and that external navigation is blocked
+- [x] 5.2 Implement the production `app://renderer` protocol and apply the strict CSP (headers for the protocol, `<meta>` in dev); verify a remote script and an external `fetch` are blocked in both modes
+- [x] 5.3 Implement `setPermissionRequestHandler`/`setPermissionCheckHandler` allowing only video `media` from the app origin; verify unit tests for allowed and denied cases including other origins and non-video media
+- [x] 5.4 Build the renderer layout with Spanish navigation (Colección, Escanear, Carpetas, Respaldo, Ajustes), CSS Modules tokens and light/dark theme from the OS; verify the theme switches live when the OS preference changes
+- [x] 5.5 Add placeholder Carpetas and Respaldo pages with Spanish "próximamente" content; verify they render and are reachable from navigation
 
 ## 6. Colección page and seed data
 

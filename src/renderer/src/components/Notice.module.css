@@ -1,0 +1,29 @@
+.notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--space-3) var(--space-4);
+}
+
+.title {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.info {
+  background: var(--surface);
+}
+
+.error {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.success {
+  background: var(--success-bg);
+  border-color: var(--success);
+}
+
+.warning {
+  background: var(--warning-bg);
+}
