@@ -1,0 +1,66 @@
+schema: spec-driven
+
+context: |
+  Purpose:
+    Cross-platform desktop app (macOS, Windows, Linux) to catalog physical
+    Magic: The Gathering and Pokemon TCG cards. Flow: scan a card with a camera,
+    identify it with the Claude vision API, let the user review and correct the
+    result, verify it against Scryfall / Pokemon TCG API, and store it in a local
+    inventory organised by hierarchical folders that mirror physical locations
+    (binder > page, box > divider, deck). Backup via CSV/JSON export and JSON import.
+
+  Stack:
+    - Electron + electron-vite + React + TypeScript (strict mode everywhere).
+    - electron-builder: mac (dmg, arm64 and x64), win (nsis), linux (AppImage).
+    - SQLite via better-sqlite3 in the main process only; versioned migrations;
+      FTS5 (accent-insensitive, prefix search).
+    - Card images are files under app.getPath('userData')/images; the database
+      stores only the relative path.
+    - UI: React + CSS Modules (see design.md), light/dark theme following the OS.
+    - Tooling: ESLint + Prettier. Vitest for main-process and DB logic.
+    - zod schemas shared between main, preload and renderer.
+
+  Source layout:
+    src/main (db, ipc, services), src/preload, src/renderer (pages: Colección,
+    Escanear, Carpetas, Respaldo, Ajustes), src/shared (types and zod schemas).
+
+  Code conventions:
+    - Code, identifiers, comments, commit messages and OpenSpec artifacts are in English.
+    - All user-visible UI strings are in Spanish.
+    - No `any`; prefer `unknown` plus zod parsing at every trust boundary.
+    - Database access only from src/main; renderer never imports Node or Electron APIs.
+    - IPC channels are named constants in src/shared, namespaced `domain:action`
+      (e.g. `cards:create`). Handlers return a typed Result, never throw across IPC.
+    - Migrations are append-only and numbered; never edit an applied migration.
+    - Tests live next to the code (`*.test.ts`); DB tests use in-memory SQLite.
+
+  Security rules (non-negotiable, must stay expressed as spec requirements):
+    - BrowserWindow: contextIsolation true, nodeIntegration false, sandbox true.
+    - Strict Content-Security-Policy; no remote code, no eval.
+    - Renderer talks to main only through a preload script exposing a typed
+      `window.api` via contextBridge; no raw ipcRenderer exposure; named IPC
+      channels; every payload validated with zod in main.
+    - The Anthropic API key is entered in Settings, stored encrypted with
+      Electron safeStorage, and never sent to the renderer. Calls to Claude,
+      Scryfall and Pokemon TCG API are made from main only.
+    - Navigation and new-window requests are denied; permissions are deny-by-default
+      and only camera video (`media`) from the app origin is granted.
+
+  Language:
+    UI in Spanish; code and specs in English. Conversation with the user is in Spanish.
+
+  Out of scope for the scaffold (belongs to later changes):
+    real card identification, Scryfall / Pokemon TCG verification, bulk move and
+    folder-management UI, backup import/export (including the legacy format),
+    packaging/signing/notarization.
+
+rules:
+  proposal:
+    - Always state what is explicitly out of scope and list future changes.
+  specs:
+    - Requirements use SHALL/MUST and each has at least one WHEN/THEN scenario.
+    - Describe observable behavior; keep library names out of specs unless the library is itself the requirement.
+  design:
+    - Each key decision lists alternatives considered and the reason for the choice.
+  tasks:
+    - Small numbered checklist in implementation order; each task states how it is verified; tests and docs land with the group that owns them.
