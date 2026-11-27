@@ -16,10 +16,10 @@
 
 ## 3. Storage
 
-- [ ] 3.1 Implement database opening (user data path, `foreign_keys`, WAL) and the migration runner using `user_version` with per-migration transactions; verify tests for fresh database, up-to-date database and a failing migration rolling back
-- [ ] 3.2 Write migration `001` creating `folders`, `cards`, constraints and indexes; verify a test inspects the tables, columns and rejects invalid enum values and missing folder references
-- [ ] 3.3 Add the `cards_fts` FTS5 table (diacritics removed, prefix indexes) and sync triggers in a migration; verify tests for insert, update and delete visibility in the index and a `rebuild` helper
-- [ ] 3.4 Implement the image store (save, resolve, delete inside `userData/images`, reject path traversal); verify tests with a temporary directory including a `../` attempt and shared-reference deletion
+- [x] 3.1 Implement database opening (user data path, `foreign_keys`, WAL) and the migration runner using `user_version` with per-migration transactions; verify tests for fresh database, up-to-date database and a failing migration rolling back
+- [x] 3.2 Write migration `001` creating `folders`, `cards`, constraints and indexes; verify a test inspects the tables, columns and rejects invalid enum values and missing folder references
+- [x] 3.3 Add the `cards_fts` FTS5 table (diacritics removed, prefix indexes) and sync triggers in a migration; verify tests for insert, update and delete visibility in the index and a `rebuild` helper
+- [x] 3.4 Implement the image store (save, resolve, delete inside `userData/images`, reject path traversal); verify tests with a temporary directory including a `../` attempt and shared-reference deletion
 
 ## 4. Folders and cards data layer and IPC
 
