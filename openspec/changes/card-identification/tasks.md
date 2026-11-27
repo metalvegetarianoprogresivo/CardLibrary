@@ -27,10 +27,10 @@
 
 ## 5. Identification orchestrator
 
-- [ ] 5.1 Implement `identifyCard` in `src/main/services/identify.ts`: resolve active provider, key and model per call, fail with `no_api_key` (with provider) before building a client, prepare the image, call `extract`, validate and normalize with the shared schema, attach provider and model, compute `low_confidence`; verify tests for each status, provider switching between calls, and no client creation without a key
-- [ ] 5.2 Add the uniform policy: `maxRetries: 1`, 45 s per attempt, 60 s overall deadline combined with the user's signal, Spanish messages naming the provider, logging limited to provider, category and status; verify tests for deadline, retry-after propagation and that no log or message contains a key or image data
-- [ ] 5.3 Add the request registry with an `AbortController` per `requestId` and `cancel(requestId)`; verify tests that cancel aborts the call for both adapters, a late result is dropped, and an unknown id is a no-op
-- [ ] 5.4 Implement `testConnection(provider)` through the adapters' `testConnection` and the same code table; verify tests for success, `auth_failed`, `model_not_found` and no key
+- [x] 5.1 Implement `identifyCard` in `src/main/services/identify.ts`: resolve active provider, key and model per call, fail with `no_api_key` (with provider) before building a client, prepare the image, call `extract`, validate and normalize with the shared schema, attach provider and model, compute `low_confidence`; verify tests for each status, provider switching between calls, and no client creation without a key
+- [x] 5.2 Add the uniform policy: `maxRetries: 1`, 45 s per attempt, 60 s overall deadline combined with the user's signal, Spanish messages naming the provider, logging limited to provider, category and status; verify tests for deadline, retry-after propagation and that no log or message contains a key or image data
+- [x] 5.3 Add the request registry with an `AbortController` per `requestId` and `cancel(requestId)`; verify tests that cancel aborts the call for both adapters, a late result is dropped, and an unknown id is a no-op
+- [x] 5.4 Implement `testConnection(provider)` through the adapters' `testConnection` and the same code table; verify tests for success, `auth_failed`, `model_not_found` and no key
 
 ## 6. Save pipeline and IPC
 
