@@ -46,10 +46,10 @@
 
 ## 7. Settings and service stubs
 
-- [ ] 7.1 Implement the settings store with injectable cipher: save/replace/remove encrypted API key, model option, refusal when encryption is unavailable or backend is `basic_text`; verify tests for saving, replacing, removing, no plaintext in the file and refusal
-- [ ] 7.2 Register `settings:get`, `settings:set-api-key`, `settings:clear-api-key`, `settings:set-model` handlers returning only `hasApiKey`, masked hint and model; verify handler tests assert the key never appears in any response
-- [ ] 7.3 Build the Ajustes page (API key form, masked status, remove, model field with default); verify manually that the key is accepted, masked after save and absent from renderer-accessible state
-- [ ] 7.4 Add typed stubs `identify.ts` (using `@anthropic-ai/sdk` types, configurable model), `scryfall.ts` and `pokemontcg.ts` that throw "not implemented"; verify tests assert each throws and performs no network request
+- [x] 7.1 Implement the settings store with injectable cipher: save/replace/remove encrypted API key, model option, refusal when encryption is unavailable or backend is `basic_text`; verify tests for saving, replacing, removing, no plaintext in the file and refusal
+- [x] 7.2 Register `settings:get`, `settings:set-api-key`, `settings:clear-api-key`, `settings:set-model` handlers returning only `hasApiKey`, masked hint and model; verify handler tests assert the key never appears in any response
+- [x] 7.3 Build the Ajustes page (API key form, masked status, remove, model field with default); verify manually that the key is accepted, masked after save and absent from renderer-accessible state
+- [x] 7.4 Add typed stubs `identify.ts` (using `@anthropic-ai/sdk` types, configurable model), `scryfall.ts` and `pokemontcg.ts` that throw "not implemented"; verify tests assert each throws and performs no network request
 
 ## 8. Camera capture
 
