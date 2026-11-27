@@ -11,6 +11,10 @@ The system SHALL show every identified card in an editable form next to the capt
 - **WHEN** identification returns a recognized card
 - **THEN** the form shows the captured image and the returned values, with finish defaulting to Normal, condition to NM and quantity to 1 when the result omits them
 
+#### Scenario: Source of the suggestion
+- **WHEN** the form opens with identified data
+- **THEN** it states in Spanish which provider and model produced the suggestion (for example "Sugerido por OpenAI · gpt-6.1-terra"); this label is not stored with the card
+
 #### Scenario: Corrections
 - **WHEN** the user edits the name or number in the form
 - **THEN** the edited values are the ones saved
@@ -118,7 +122,7 @@ The system SHALL let the user discard a capture without saving anything and SHAL
 - **THEN** the form opens with empty fields except the defaults, the captured image is shown, and saving works as usual
 
 #### Scenario: Manual entry without API key
-- **WHEN** no API key is configured
+- **WHEN** no API key is configured for the active provider
 - **THEN** Rellenar a mano is available and the card can be saved without any outbound call
 
 ### Requirement: Unsaved capture protection
