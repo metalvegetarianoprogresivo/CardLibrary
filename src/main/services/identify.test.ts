@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppError } from '../../shared/result'
+import type { AppError } from '../../shared/result'
 import type { ProviderId } from '../../shared/schemas'
 import { createSettingsStore } from '../settings/store'
 import type { SettingsStore } from '../settings/store'
@@ -352,11 +352,10 @@ describe('deadline and cancellation', () => {
   it('aborts with timeout when the overall deadline passes', async () => {
     vi.useFakeTimers()
     service = makeService(60_000)
-    let signal: AbortSignal | undefined
     behaviors.anthropic = () => new Promise(() => undefined)
     const pending = codeOf(identify())
     await vi.advanceTimersByTimeAsync(0)
-    signal = (created[0]!.fake.extract.mock.calls[0]![0] as { signal: AbortSignal }).signal
+    const { signal } = created[0]!.fake.extract.mock.calls[0]![0] as { signal: AbortSignal }
     expect(signal.aborted).toBe(false)
 
     await vi.advanceTimersByTimeAsync(60_000)

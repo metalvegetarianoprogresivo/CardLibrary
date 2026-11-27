@@ -96,9 +96,8 @@ export const WireReplySchema = RecordCardWireSchema.extend({
 
 /** JSON Schema handed to both providers, derived from the one wire schema. */
 export function recordCardJsonSchema(): Record<string, unknown> {
-  const { $schema: _ignored, ...schema } = z.toJSONSchema(RecordCardWireSchema, {
-    io: 'output'
-  }) as Record<string, unknown>
+  const schema = z.toJSONSchema(RecordCardWireSchema, { io: 'output' }) as Record<string, unknown>
+  delete schema['$schema']
   return schema
 }
 

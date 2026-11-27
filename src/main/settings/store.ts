@@ -166,7 +166,9 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
 
     clearApiKey(provider) {
       update(provider, (entry) => {
-        const { apiKey: _key, apiKeyHint: _hint, ...rest } = entry
+        const rest = { ...entry }
+        delete rest.apiKey
+        delete rest.apiKeyHint
         return rest
       })
       return view()
@@ -175,7 +177,8 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
     setModel(provider, model) {
       if (model === null) {
         update(provider, (entry) => {
-          const { model: _model, ...rest } = entry
+          const rest = { ...entry }
+          delete rest.model
           return rest
         })
         return view()

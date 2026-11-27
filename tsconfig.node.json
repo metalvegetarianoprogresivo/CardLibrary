@@ -30,6 +30,9 @@
     "src/renderer/src/**/*.test.ts",
     "src/renderer/src/pages/Escanear/cameraIssues.ts",
     "src/renderer/src/pages/Escanear/cameraDevices.ts",
+    "src/renderer/src/pages/Escanear/formModel.ts",
+    "src/renderer/src/pages/Escanear/scanErrors.ts",
+    "src/renderer/src/pages/Escanear/scanFlow.ts",
     "scripts/**/*.ts"
   ]
 }
