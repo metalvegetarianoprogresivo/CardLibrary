@@ -15,8 +15,14 @@ Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3
 - Un entorno de escritorio. La cámara necesita permisos del sistema (ver abajo).
 
 ```bash
+nvm install && nvm use   # lee .nvmrc (Node 22)
+nvm alias default 22     # opcional: Node 22 en las terminales nuevas
 npm install
 ```
+
+Con un Node más antiguo, `npm install` falla por `engine-strict` (`.npmrc`) y `dev`, `preview`, `test` y `seed`
+se detienen con un mensaje que indica cómo cambiar de versión. Antes, ese caso terminaba en
+`Segmentation fault`: los binarios de `better-sqlite3` usan N-API 10, que solo existe a partir de Node 22.
 
 Electron 45 descarga su binario la primera vez que se necesita; `npm run dev` y `npm run preview` lo hacen
 automáticamente (`scripts/ensure-electron.mjs`), así que el primer arranque tarda un poco más.
