@@ -10,9 +10,10 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
-    "predev": "node scripts/ensure-native.mjs",
+    "predev": "node scripts/ensure-native.mjs && node scripts/ensure-electron.mjs",
     "build": "npm run typecheck && electron-vite build",
     "preview": "electron-vite preview",
+    "prepreview": "node scripts/ensure-electron.mjs",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
     "dist:linux": "npm run build && electron-builder --linux",

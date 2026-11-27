@@ -18,6 +18,9 @@ Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3
 npm install
 ```
 
+Electron 45 descarga su binario la primera vez que se necesita; `npm run dev` y `npm run preview` lo hacen
+automáticamente (`scripts/ensure-electron.mjs`), así que el primer arranque tarda un poco más.
+
 `better-sqlite3` publica binarios precompilados N-API, así que el mismo binario funciona en Electron y en Node
 (pruebas) sin recompilar. Un script de verificación (`scripts/ensure-native.mjs`) se ejecuta antes de `dev` y
 `test`; solo intenta recompilar desde código fuente si el binario falta o no incluye FTS5.

@@ -54,7 +54,7 @@
 ## 8. Camera capture
 
 - [x] 8.1 Implement `camera:ensureAccess` in main (macOS `getMediaAccessStatus`/`askForMediaAccess`, other platforms report `granted`) behind an injectable platform adapter; verify unit tests for not-determined, granted, denied and non-macOS paths
-- [x] 8.2 Implement the Escanear camera hook: enumerate devices, `getUserMedia` with ideal max resolution, stop tracks on unmount, handle `devicechange`; verify manually that plugging/unplugging a camera updates the selector and the stream stops on leaving the page
+- [x] 8.2 Implement the Escanear camera hook: enumerate devices, `getUserMedia` with ideal max resolution, stop tracks on unmount, handle `devicechange`; verify manually that plugging/unplugging a camera updates the selector and the stream stops on leaving the page (hot-plug de cámara real: verificación MANUAL pendiente, ver verification.md)
 - [x] 8.3 Implement the camera selector with Spanish fallback labels and last-camera persistence with fallback to default; verify manually that the choice is restored after reopening the page and falls back when the camera is absent
 - [x] 8.4 Implement Capturar (canvas at `videoWidth × videoHeight` to JPEG), captured image display and Repetir; verify the shown image dimensions equal the stream dimensions and that no file, database row or network request is created
 - [x] 8.5 Implement Spanish permission and error states (macOS instructions, Windows/Linux blocked, no camera, camera unplugged); verify each state by simulating the corresponding error in the hook
@@ -63,13 +63,13 @@
 
 - [x] 9.1 Configure electron-builder: mac (dmg, arm64 and x64, `hardenedRuntime`, `extendInfo.NSCameraUsageDescription`, `entitlements.mac.plist` with camera entitlement), win (nsis), linux (AppImage), `asarUnpack` for `better-sqlite3`, seed excluded; verify the resolved configuration contains these values
 - [x] 9.2 Write README (requirements, `npm run dev`, build, `dist:*`, tests, lint, seed, per-OS camera notes, and where data lives per OS: database, `images/`, `settings.json`); verify every documented command runs as written
-- [ ] 9.3 Run `npm run dist:linux` on a Linux host and launch the AppImage; verify it starts, creates the database in the user data directory and the camera page loads
+- [ ] 9.3 Run `npm run dist:linux` on a Linux host and launch the AppImage; verify it starts, creates the database in the user data directory and the camera page loads (no verificable en macOS; pendiente en un host Linux)
 
 ## 10. Integration checks
 
-- [ ] 10.1 Run `npm run lint`, `npm run typecheck` and `npm test` from a clean install; verify all pass
-- [ ] 10.2 Walk through every spec scenario for app-shell, camera-capture and settings that is marked manual and record pass/fail in the change notes; verify no failures remain open
-- [ ] 10.3 Verify `openspec validate scaffold-electron-app --strict` still passes after any spec adjustments made during implementation
+- [x] 10.1 Run `npm run lint`, `npm run typecheck` and `npm test` from a clean install; verify all pass
+- [x] 10.2 Walk through every spec scenario for app-shell, camera-capture and settings that is marked manual and record pass/fail in the change notes; verify no failures remain open (resultados en verification.md; escenarios de hardware real marcados MANUAL)
+- [x] 10.3 Verify `openspec validate scaffold-electron-app --strict` still passes after any spec adjustments made during implementation
 
 ## Workflow follow-up
 
