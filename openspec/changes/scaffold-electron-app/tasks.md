@@ -40,8 +40,8 @@
 
 ## 6. Colección page and seed data
 
-- [ ] 6.1 Create `scripts/seed.ts` inserting sample folders (hierarchy) and cards for MTG and Pokémon (including accented names) into the dev database, excluded from packaged files; verify running `npm run seed` populates data and the package file list does not include it
-- [ ] 6.2 Build the Colección page with search box (debounced), results list showing name, set, number, rarity, qty, folder and position, and Spanish empty states; verify manually that typing "char" and "pokemon" returns expected seeded cards
+- [x] 6.1 Create `scripts/seed.ts` inserting sample folders (hierarchy) and cards for MTG and Pokémon (including accented names) into the dev database, excluded from packaged files; verify running `npm run seed` populates data and the package file list does not include it
+- [x] 6.2 Build the Colección page with search box (debounced), results list showing name, set, number, rarity, qty, folder and position, and Spanish empty states; verify manually that typing "char" and "pokemon" returns expected seeded cards
 - [ ] 6.3 Document in README how to seed the dev database; verify the documented commands work on a clean checkout
 
 ## 7. Settings and service stubs
