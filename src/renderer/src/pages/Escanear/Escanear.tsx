@@ -71,6 +71,21 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
     }
   }, [])
 
+  const reviewing = state.step === 'review'
+  useEffect(() => {
+    if (!reviewing) return
+    let cancelled = false
+    window.api.folders
+      .list()
+      .then((result) => {
+        if (!cancelled) setFolders(unwrap(result))
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [reviewing])
+
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
@@ -179,10 +194,6 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
         await window.api.scan.save({ card: outcome.card, image: state.capture.bytes })
       )
       dispatch({ type: 'saved', result })
-      window.api.folders
-        .list()
-        .then((folderResult) => setFolders(unwrap(folderResult)))
-        .catch(() => undefined)
     } catch (error) {
       dispatch({ type: 'saveFailed', message: errorMessage(error) })
     } finally {

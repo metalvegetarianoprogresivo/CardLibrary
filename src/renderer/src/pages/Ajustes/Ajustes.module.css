@@ -74,3 +74,18 @@
   font-weight: 600;
   vertical-align: middle;
 }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.card .form {
+  margin-bottom: 0;
+}

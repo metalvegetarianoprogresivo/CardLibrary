@@ -242,6 +242,21 @@ function successBody(provider, model, text) {
   }
 }
 
+/** Reads width and height from the first JPEG start-of-frame marker in a base64 image. */
+function jpegSize(base64) {
+  const bytes = Buffer.from(base64, 'base64')
+  let offset = 2
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) return null
+    const marker = bytes[offset + 1]
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { width: bytes.readUInt16BE(offset + 7), height: bytes.readUInt16BE(offset + 5) }
+    }
+    offset += 2 + bytes.readUInt16BE(offset + 2)
+  }
+  return null
+}
+
 function providerOf(req) {
   if (req.headers['anthropic-version'] !== undefined) return 'anthropic'
   return 'openai'
@@ -306,6 +321,10 @@ const server = createServer(async (req, res) => {
     entry.model = body.model
     entry.hasImage = raw.includes('"image"') || raw.includes('input_image')
     entry.bodyBytes = Buffer.byteLength(raw)
+    const image =
+      /"data":"([A-Za-z0-9+/=]+)"/.exec(raw) ??
+      /data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/.exec(raw)
+    if (image) entry.image = jpegSize(image[1])
 
     if (errorFor(provider, res)) return
     if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, slowMs))
