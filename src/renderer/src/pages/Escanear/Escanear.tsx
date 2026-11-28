@@ -14,6 +14,17 @@ import { describeFailure, describeNotRecognized } from './scanErrors'
 import { hasUnsavedCapture, initialScanState, pendingRequestId, scanReducer } from './scanFlow'
 import type { Failure } from './scanFlow'
 import { useCamera } from './useCamera'
+import { VerificationPanel } from '../../verification/VerificationPanel'
+import {
+  INITIAL_VERIFICATION,
+  applyCandidate,
+  comparableFrom,
+  verificationReducer,
+  verifyInputFromForm
+} from '../../verification/verificationFlow'
+import type { FormField, FormValues } from './formModel'
+import { canVerifyGame } from '../../verification/games'
+import type { Candidate } from '@shared/catalog'
 
 const CONTINUOUS_KEY = 'card-inventory.continuousScan'
 
@@ -47,6 +58,9 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
   const [settings, setSettings] = useState<SettingsView | null>(null)
   const [folders, setFolders] = useState<Folder[]>([])
   const [continuous, setContinuous] = useState(readContinuous)
+  const [verification, verifyDispatch] = useReducer(verificationReducer, INITIAL_VERIFICATION)
+  const pendingVerifyRef = useRef<string | null>(null)
+  const autoVerifiedFor = useRef<string | null>(null)
 
   useEffect(() => {
     stateRef.current = state
@@ -123,6 +137,70 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
     }
   }, [])
 
+  const startVerification = useCallback(async (values: FormValues) => {
+    const requestId = crypto.randomUUID()
+    const input = verifyInputFromForm(values, requestId)
+    if (input === null) return
+    pendingVerifyRef.current = requestId
+    verifyDispatch({ type: 'start', requestId, sent: comparableFrom(values) })
+    try {
+      const result = unwrap(await window.api.catalog.verify(input))
+      if (pendingVerifyRef.current === requestId) pendingVerifyRef.current = null
+      verifyDispatch({ type: 'resolved', requestId, result })
+    } catch (error) {
+      if (pendingVerifyRef.current === requestId) pendingVerifyRef.current = null
+      verifyDispatch({ type: 'rejected', requestId, message: errorMessage(error) })
+    }
+  }, [])
+
+  const resetVerification = useCallback(() => {
+    const requestId = pendingVerifyRef.current
+    pendingVerifyRef.current = null
+    if (requestId) void window.api.catalog.cancel({ requestId }).catch(() => undefined)
+    verifyDispatch({ type: 'reset' })
+  }, [])
+
+  useEffect(
+    () => () => {
+      const requestId = pendingVerifyRef.current
+      if (requestId) void window.api.catalog.cancel({ requestId }).catch(() => undefined)
+    },
+    []
+  )
+
+  const verifyEnabled = settings?.verification.enabled ?? false
+  const identifiedUrl =
+    state.step === 'review' && state.source !== null ? (state.capture?.url ?? null) : null
+  const identifiedGame = state.form.game
+
+  useEffect(() => {
+    if (identifiedUrl === null || !verifyEnabled || !canVerifyGame(identifiedGame)) return
+    if (autoVerifiedFor.current === identifiedUrl) return
+    autoVerifiedFor.current = identifiedUrl
+    void startVerification(stateRef.current.form)
+  }, [identifiedUrl, identifiedGame, verifyEnabled, startVerification])
+
+  function editField(field: FormField, value: string) {
+    dispatch({ type: 'edit', field, value })
+    verifyDispatch({ type: 'edit', field })
+  }
+
+  function applyVerified(candidate: Candidate) {
+    const applied = applyCandidate(stateRef.current.form, candidate)
+    dispatch({
+      type: 'apply',
+      values: applied.values,
+      catalog: applied.catalog,
+      updated: applied.changed
+    })
+    verifyDispatch({ type: 'applied', externalId: candidate.external_id })
+  }
+
+  function ignoreVerification() {
+    dispatch({ type: 'dropCatalog' })
+    resetVerification()
+  }
+
   const live = camera.state.kind === 'live'
   const activeProvider = settings?.activeProvider ?? null
   const providerName = activeProvider ? PROVIDER_LABELS[activeProvider] : 'el proveedor activo'
@@ -188,11 +266,11 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
     const outcome = validateForm(state.form)
     dispatch({ type: 'submit', another })
     if (!outcome.ok) return
+    const card = { ...outcome.card, ...(state.catalog ?? {}) }
+    resetVerification()
     savingRef.current = true
     try {
-      const result = unwrap(
-        await window.api.scan.save({ card: outcome.card, image: state.capture.bytes })
-      )
+      const result = unwrap(await window.api.scan.save({ card, image: state.capture.bytes }))
       dispatch({ type: 'saved', result })
     } catch (error) {
       dispatch({ type: 'saveFailed', message: errorMessage(error) })
@@ -312,9 +390,27 @@ export function Escanear({ onNavigate, onDirtyChange }: EscanearProps) {
             folders={folders}
             saving={state.step === 'saving'}
             continuous={continuous}
-            onEdit={(field, value) => dispatch({ type: 'edit', field, value })}
+            panel={
+              <VerificationPanel
+                state={verification}
+                enabled={verifyEnabled}
+                canVerify={canVerifyGame(state.form.game)}
+                capturedUrl={state.capture?.url ?? null}
+                onVerify={() => void startVerification(stateRef.current.form)}
+                onRetry={() => void startVerification(stateRef.current.form)}
+                onCancel={resetVerification}
+                onSelect={(externalId) => verifyDispatch({ type: 'select', externalId })}
+                onApply={applyVerified}
+                onIgnore={ignoreVerification}
+                onOpenSettings={() => onNavigate('ajustes')}
+              />
+            }
+            onEdit={editField}
             onSave={(another) => void save(another)}
-            onDiscard={() => dispatch({ type: 'discard' })}
+            onDiscard={() => {
+              resetVerification()
+              dispatch({ type: 'discard' })
+            }}
           />
         ) : null}
       </div>

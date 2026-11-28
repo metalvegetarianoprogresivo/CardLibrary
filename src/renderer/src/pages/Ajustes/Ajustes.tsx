@@ -93,7 +93,78 @@ export function Ajustes() {
           onSettings={setSettings}
         />
       ))}
+
+      <VerificationSection verification={settings?.verification ?? null} onSettings={setSettings} />
     </section>
+  )
+}
+
+function VerificationSection({
+  verification,
+  onSettings
+}: {
+  verification: SettingsView['verification'] | null
+  onSettings: (settings: SettingsView) => void
+}) {
+  const [feedback, setFeedback] = useState<Feedback>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function update(patch: { enabled?: boolean; currency?: 'USD' | 'EUR' }) {
+    setFeedback(null)
+    setBusy(true)
+    try {
+      onSettings(unwrap(await window.api.settings.setVerification(patch)))
+    } catch (error) {
+      setFeedback({ tone: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.card} data-testid="verification-settings">
+      <h2 className={styles.heading}>Verificación de cartas</h2>
+      <p className={styles.help}>
+        Tras identificar una carta de Magic o Pokémon, se consulta su edición y precio de referencia
+        en Scryfall (Magic) y TCGdex (Pokémon). Solo se envían el nombre, la edición, el número y el
+        idioma de la carta; nunca la foto ni tus datos de inventario. No necesitas clave para estos
+        servicios.
+      </p>
+      <p className={styles.help}>
+        Los precios son de referencia, no una valoración, y no se convierten entre monedas.
+      </p>
+
+      <label className={styles.choice}>
+        <input
+          type="checkbox"
+          checked={verification?.enabled ?? false}
+          disabled={verification === null || busy}
+          onChange={(event) => void update({ enabled: event.target.checked })}
+        />
+        Verificar cartas automáticamente
+      </label>
+
+      <form
+        className={styles.form}
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <label className={styles.label} htmlFor="verification-currency">
+          Moneda de los precios
+        </label>
+        <select
+          id="verification-currency"
+          className={styles.input}
+          value={verification?.currency ?? 'USD'}
+          disabled={verification === null || busy}
+          onChange={(event) => void update({ currency: event.target.value as 'USD' | 'EUR' })}
+        >
+          <option value="USD">Dólares (USD)</option>
+          <option value="EUR">Euros (EUR)</option>
+        </select>
+      </form>
+
+      {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+    </div>
   )
 }
 
