@@ -21,6 +21,7 @@ interface ReviewFormProps {
   folders: readonly Folder[]
   saving: boolean
   continuous: boolean
+  panel?: ReactNode
   onEdit: (field: FormField, value: string) => void
   onSave: (another: boolean) => void
   onDiscard: () => void
@@ -31,6 +32,7 @@ export function ReviewForm({
   folders,
   saving,
   continuous,
+  panel,
   onEdit,
   onSave,
   onDiscard
@@ -53,11 +55,21 @@ export function ReviewForm({
     const error = errors[name]
     const highlighted = isHighlighted(name, uncertain)
     const id = `scan-${name}`
-    const describedBy = [error ? `${id}-error` : null, highlighted ? `${id}-uncertain` : null]
+    const updated = state.updated.includes(name)
+    const describedBy = [
+      error ? `${id}-error` : null,
+      highlighted ? `${id}-uncertain` : null,
+      updated && !highlighted ? `${id}-updated` : null
+    ]
       .filter(Boolean)
       .join(' ')
+    const fieldClass = highlighted
+      ? `${styles.field} ${styles.uncertain}`
+      : updated
+        ? `${styles.field} ${styles.updated}`
+        : styles.field
     return (
-      <div className={highlighted ? `${styles.field} ${styles.uncertain}` : styles.field}>
+      <div className={fieldClass}>
         <label htmlFor={id} className={styles.label}>
           {label}
           {extra}
@@ -73,6 +85,11 @@ export function ReviewForm({
         {highlighted ? (
           <p id={`${id}-uncertain`} className={styles.hint} data-testid={`uncertain-${name}`}>
             El modelo no está seguro de este dato. Verifícalo.
+          </p>
+        ) : null}
+        {updated && !highlighted ? (
+          <p id={`${id}-updated`} className={styles.hint} data-testid={`updated-${name}`}>
+            Actualizado desde el catálogo.
           </p>
         ) : null}
         {error ? (
@@ -134,6 +151,8 @@ export function ReviewForm({
       }}
       noValidate
     >
+      {panel}
+
       {source ? (
         <p className={styles.source} data-testid="suggestion-source">
           Sugerido por {PROVIDER_LABELS[source.provider]} · {source.model}

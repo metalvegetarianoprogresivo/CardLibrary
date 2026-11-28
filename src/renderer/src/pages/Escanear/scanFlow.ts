@@ -1,6 +1,7 @@
 import type { CardField, IdentifyResult, ScanSaveResult } from '@shared/identify'
 import type { ErrorCode, ErrorDetails } from '@shared/result'
 import type { ProviderId } from '@shared/schemas'
+import type { CatalogFields } from '../../verification/verificationFlow'
 import {
   NO_DEFAULTS,
   emptyForm,
@@ -44,6 +45,10 @@ export interface ScanState {
   lowConfidence: boolean
   uncertain: CardField[]
   estimatedCondition: boolean
+  /** Catalog data of the applied candidate; saved with the card, null when nothing was applied. */
+  catalog: CatalogFields | null
+  /** Fields the last applied candidate changed, shown as updated until the user edits them. */
+  updated: FormField[]
   saveError: string | null
   saveAnother: boolean
   saved: ScanSaveResult | null
@@ -64,6 +69,8 @@ export function initialScanState(): ScanState {
     lowConfidence: false,
     uncertain: [],
     estimatedCondition: false,
+    catalog: null,
+    updated: [],
     saveError: null,
     saveAnother: false,
     saved: null,
@@ -81,6 +88,8 @@ export type ScanAction =
   | { type: 'manual' }
   | { type: 'discard' }
   | { type: 'edit'; field: FormField; value: string }
+  | { type: 'apply'; values: FormValues; catalog: CatalogFields; updated: FormField[] }
+  | { type: 'dropCatalog' }
   | { type: 'submit'; another: boolean }
   | { type: 'saved'; result: ScanSaveResult }
   | { type: 'saveFailed'; message: string }
@@ -182,9 +191,25 @@ export function scanReducer(state: ScanState, action: ScanAction): ScanState {
         form: { ...state.form, [action.field]: action.value },
         errors: omitKey(state.errors, action.field),
         uncertain: withoutUncertain(state.uncertain, action.field),
+        updated: state.updated.filter((field) => field !== action.field),
         estimatedCondition: action.field === 'condition' ? false : state.estimatedCondition,
         saveError: null
       }
+
+    case 'apply':
+      if (state.step !== 'review') return state
+      return {
+        ...state,
+        form: action.values,
+        errors: {},
+        catalog: action.catalog,
+        updated: action.updated,
+        saveError: null
+      }
+
+    case 'dropCatalog':
+      if (state.step !== 'review') return state
+      return { ...state, catalog: null, updated: [] }
 
     case 'submit': {
       if (state.step !== 'review') return state

@@ -183,6 +183,80 @@ describe('retry and manual entry', () => {
   })
 })
 
+describe('applying a verified candidate', () => {
+  const review = () =>
+    run([startIdentify(), { type: 'identified', requestId: 'r1', result: identified }])
+  const catalog = { external_id: 'scryfall:lea-161', price_ref: 2.5, price_currency: 'USD' as const }
+
+  it('does nothing until an apply action arrives', () => {
+    const state = review()
+    expect(state.catalog).toBeNull()
+    expect(state.updated).toEqual([])
+  })
+
+  it('fills the form, keeps the catalog link and marks the changed fields', () => {
+    const state = review()
+    const values = { ...state.form, rarity: 'Common' }
+    const applied = scanReducer(state, {
+      type: 'apply',
+      values,
+      catalog,
+      updated: ['rarity']
+    })
+    expect(applied.form.rarity).toBe('Common')
+    expect(applied.form.finish).toBe(state.form.finish)
+    expect(applied.catalog).toEqual(catalog)
+    expect(applied.updated).toEqual(['rarity'])
+  })
+
+  it('editing an updated field removes its mark but keeps the catalog link', () => {
+    const applied = scanReducer(review(), {
+      type: 'apply',
+      values: { ...review().form, rarity: 'Common' },
+      catalog,
+      updated: ['rarity', 'set_name']
+    })
+    const edited = scanReducer(applied, { type: 'edit', field: 'rarity', value: 'Rare' })
+    expect(edited.updated).toEqual(['set_name'])
+    expect(edited.catalog).toEqual(catalog)
+  })
+
+  it('ignoring drops the catalog link and the marks but keeps the form values', () => {
+    const applied = scanReducer(review(), {
+      type: 'apply',
+      values: { ...review().form, rarity: 'Common' },
+      catalog,
+      updated: ['rarity']
+    })
+    const dropped = scanReducer(applied, { type: 'dropCatalog' })
+    expect(dropped.catalog).toBeNull()
+    expect(dropped.updated).toEqual([])
+    expect(dropped.form.rarity).toBe('Common')
+  })
+
+  it('apply is ignored outside review', () => {
+    const state = initialScanState()
+    expect(
+      scanReducer(state, { type: 'apply', values: state.form, catalog, updated: [] })
+    ).toBe(state)
+  })
+
+  it('a new capture starts without any catalog data', () => {
+    const applied = scanReducer(review(), {
+      type: 'apply',
+      values: review().form,
+      catalog,
+      updated: []
+    })
+    const next = scanReducer(
+      scanReducer(applied, { type: 'discard' }),
+      startIdentify('r2')
+    )
+    expect(next.catalog).toBeNull()
+    expect(next.updated).toEqual([])
+  })
+})
+
 describe('review, editing and saving', () => {
   const review = () =>
     run([startIdentify(), { type: 'identified', requestId: 'r1', result: identified }])

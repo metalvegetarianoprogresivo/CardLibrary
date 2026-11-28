@@ -1,10 +1,15 @@
 import type { Card, Folder } from '@shared/schemas'
 import { useEffect, useMemo, useState } from 'react'
 import { errorMessage, unwrap } from '../../api'
+import { Button } from '../../components/Button'
 import { Notice } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
 import { useDebounced } from '../../hooks/useDebounced'
+import { useNow } from '../../hooks/useNow'
+import { canVerifyGame } from '../../verification/games'
+import { storedPrice } from '../../verification/format'
 import styles from './Coleccion.module.css'
+import { VerifyCardDialog } from './VerifyCardDialog'
 import { buildFolderPaths } from './folderPath'
 
 type LoadState =
@@ -21,6 +26,24 @@ export function Coleccion() {
   const debouncedQuery = useDebounced(query.trim(), 200)
   const [folders, setFolders] = useState<Folder[]>([])
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const [verifyEnabled, setVerifyEnabled] = useState(false)
+  const [verifying, setVerifying] = useState<Card | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+  const now = useNow()
+
+  useEffect(() => {
+    let cancelled = false
+    window.api.settings
+      .get()
+      .then((result) => {
+        if (!cancelled) setVerifyEnabled(unwrap(result).verification.enabled)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -54,7 +77,7 @@ export function Coleccion() {
     return () => {
       cancelled = true
     }
-  }, [debouncedQuery])
+  }, [debouncedQuery, reloadKey])
 
   const folderPaths = useMemo(() => buildFolderPaths(folders), [folders])
   const searching = debouncedQuery !== ''
@@ -65,6 +88,16 @@ export function Coleccion() {
         title="Colección"
         subtitle="Busca por nombre, set, número, rareza o ubicación. Ignora acentos y mayúsculas."
       />
+
+      {notice ? (
+        <Notice tone="success">{notice}</Notice>
+      ) : null}
+
+      {!verifyEnabled ? (
+        <p className={styles.muted}>
+          La verificación está desactivada. Actívala en Ajustes para consultar precios de referencia.
+        </p>
+      ) : null}
 
       <input
         className={styles.search}
@@ -109,6 +142,8 @@ export function Coleccion() {
                   <th className={styles.numeric}>Cant.</th>
                   <th>Carpeta</th>
                   <th>Posición</th>
+                  <th>Precio de referencia</th>
+                  <th aria-label="Acciones" />
                 </tr>
               </thead>
               <tbody>
@@ -126,12 +161,47 @@ export function Coleccion() {
                       {card.folder_id === null ? '—' : (folderPaths.get(card.folder_id) ?? '—')}
                     </td>
                     <td>{card.position ?? '—'}</td>
+                    <td>
+                      <span className={styles.price}>{storedPrice(card, now) ?? '—'}</span>
+                      {storedPrice(card, now) ? (
+                        <span className={styles.game}>referencia</span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <Button
+                        variant="secondary"
+                        disabled={!verifyEnabled || !canVerifyGame(card.game)}
+                        title={
+                          canVerifyGame(card.game)
+                            ? undefined
+                            : 'Solo las cartas de Magic y Pokémon se verifican'
+                        }
+                        onClick={() => {
+                          setNotice(null)
+                          setVerifying(card)
+                        }}
+                      >
+                        Verificar
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </>
+      ) : null}
+
+      {verifying ? (
+        <VerifyCardDialog
+          card={verifying}
+          onClose={() => setVerifying(null)}
+          onUpdated={(updated) => {
+            setVerifying(null)
+            setNotice(`«${updated.name}» se actualizó con los datos del catálogo.`)
+            setReloadKey((key) => key + 1)
+          }}
+        />
       ) : null}
     </section>
   )
