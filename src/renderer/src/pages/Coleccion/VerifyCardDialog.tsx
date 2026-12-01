@@ -8,7 +8,11 @@ import { VerificationPanel } from '../../verification/VerificationPanel'
 import { canVerifyGame } from '../../verification/games'
 import { useNow } from '../../hooks/useNow'
 import { storedPrice } from '../../verification/format'
-import { patchFromCandidate, INITIAL_VERIFICATION, verificationReducer } from '../../verification/verificationFlow'
+import {
+  patchFromCandidate,
+  INITIAL_VERIFICATION,
+  verificationReducer
+} from '../../verification/verificationFlow'
 import styles from './VerifyCardDialog.module.css'
 
 interface VerifyCardDialogProps {

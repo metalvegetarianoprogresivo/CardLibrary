@@ -6,7 +6,11 @@ export function formatPrice(value: number, currency: Currency): string {
 
 /** A card's saved reference price with its age, or null when the card has none in a known currency. */
 export function storedPrice(
-  card: { price_ref: number | null; price_currency: string | null; price_updated_at: string | null },
+  card: {
+    price_ref: number | null
+    price_currency: string | null
+    price_updated_at: string | null
+  },
   now: number
 ): string | null {
   if (card.price_ref === null) return null

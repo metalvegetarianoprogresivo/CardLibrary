@@ -32,7 +32,10 @@ function candidate(overrides: Partial<Candidate> = {}): Candidate {
   }
 }
 
-function result(candidates: Candidate[], overrides: Partial<VerificationResult> = {}): VerificationResult {
+function result(
+  candidates: Candidate[],
+  overrides: Partial<VerificationResult> = {}
+): VerificationResult {
   return {
     status: candidates.length === 1 ? 'verified' : 'ambiguous',
     reason: null,
@@ -62,7 +65,11 @@ function form(overrides: Partial<FormValues> = {}): FormValues {
 
 const sent = comparableFrom(form())
 
-function resolved(state: VerificationState, requestId: string, value: VerificationResult): VerificationState {
+function resolved(
+  state: VerificationState,
+  requestId: string,
+  value: VerificationResult
+): VerificationState {
   return verificationReducer(state, { type: 'resolved', requestId, result: value })
 }
 
@@ -77,7 +84,11 @@ describe('verificationReducer', () => {
   })
 
   it('shows a result and selects the first candidate', () => {
-    const state = resolved(verifying(), 'r1', result([candidate(), candidate({ external_id: 'scryfall:2' })]))
+    const state = resolved(
+      verifying(),
+      'r1',
+      result([candidate(), candidate({ external_id: 'scryfall:2' })])
+    )
     expect(state.step).toBe('result')
     expect(state.requestId).toBeNull()
     expect(state.selectedId).toBe('scryfall:bolt-lea')
@@ -87,7 +98,9 @@ describe('verificationReducer', () => {
   it('drops a late result for a request that is no longer current', () => {
     const state = verifying('r2')
     expect(resolved(state, 'r1', result([candidate()]))).toBe(state)
-    expect(verificationReducer(state, { type: 'rejected', requestId: 'r1', message: 'late' })).toBe(state)
+    expect(verificationReducer(state, { type: 'rejected', requestId: 'r1', message: 'late' })).toBe(
+      state
+    )
   })
 
   it('turns a rejected request into a failure with its message', () => {
@@ -96,7 +109,11 @@ describe('verificationReducer', () => {
       requestId: 'r1',
       message: 'Scryfall tardó demasiado en responder.'
     })
-    expect(state).toMatchObject({ step: 'failed', failure: 'Scryfall tardó demasiado en responder.', requestId: null })
+    expect(state).toMatchObject({
+      step: 'failed',
+      failure: 'Scryfall tardó demasiado en responder.',
+      requestId: null
+    })
   })
 
   it('cancel returns to idle only while verifying', () => {
@@ -106,17 +123,25 @@ describe('verificationReducer', () => {
   })
 
   it('selects another candidate and ignores unknown ids', () => {
-    const state = resolved(verifying(), 'r1', result([candidate(), candidate({ external_id: 'scryfall:2' })]))
-    expect(verificationReducer(state, { type: 'select', externalId: 'scryfall:2' }).selectedId).toBe('scryfall:2')
+    const state = resolved(
+      verifying(),
+      'r1',
+      result([candidate(), candidate({ external_id: 'scryfall:2' })])
+    )
+    expect(
+      verificationReducer(state, { type: 'select', externalId: 'scryfall:2' }).selectedId
+    ).toBe('scryfall:2')
     expect(verificationReducer(state, { type: 'select', externalId: 'nope' })).toBe(state)
   })
 
   it('records the applied candidate only when a result is shown', () => {
     const state = resolved(verifying(), 'r1', result([candidate()]))
-    expect(verificationReducer(state, { type: 'applied', externalId: 'scryfall:bolt-lea' }).appliedId).toBe(
-      'scryfall:bolt-lea'
-    )
-    expect(verificationReducer(verifying(), { type: 'applied', externalId: 'x' }).appliedId).toBeNull()
+    expect(
+      verificationReducer(state, { type: 'applied', externalId: 'scryfall:bolt-lea' }).appliedId
+    ).toBe('scryfall:bolt-lea')
+    expect(
+      verificationReducer(verifying(), { type: 'applied', externalId: 'x' }).appliedId
+    ).toBeNull()
   })
 
   it('marks a shown result outdated when an identifying field is edited', () => {
@@ -142,7 +167,9 @@ describe('verificationReducer', () => {
   })
 
   it('does not outdate an idle or verifying state', () => {
-    expect(verificationReducer(INITIAL_VERIFICATION, { type: 'edit', field: 'name' })).toBe(INITIAL_VERIFICATION)
+    expect(verificationReducer(INITIAL_VERIFICATION, { type: 'edit', field: 'name' })).toBe(
+      INITIAL_VERIFICATION
+    )
     const pending = verifying()
     expect(verificationReducer(pending, { type: 'edit', field: 'name' })).toBe(pending)
   })
@@ -154,7 +181,11 @@ describe('verificationReducer', () => {
   })
 
   it('selectedCandidate returns the chosen candidate or null', () => {
-    const state = resolved(verifying(), 'r1', result([candidate(), candidate({ external_id: 'scryfall:2' })]))
+    const state = resolved(
+      verifying(),
+      'r1',
+      result([candidate(), candidate({ external_id: 'scryfall:2' })])
+    )
     expect(selectedCandidate(state)?.external_id).toBe('scryfall:bolt-lea')
     expect(selectedCandidate(INITIAL_VERIFICATION)).toBeNull()
   })
@@ -171,14 +202,25 @@ describe('applyCandidate', () => {
       number: '161',
       rarity: 'common'
     })
-    expect(applied.changed).toEqual(expect.arrayContaining(['name', 'name_en', 'set_name', 'rarity']))
+    expect(applied.changed).toEqual(
+      expect.arrayContaining(['name', 'name_en', 'set_name', 'rarity'])
+    )
     expect(applied.changed).not.toContain('set_code')
   })
 
   it('leaves the user data untouched', () => {
     const before = form()
     const { values } = applyCandidate(before, candidate())
-    for (const field of ['lang', 'finish', 'condition', 'qty', 'folder_id', 'position', 'notes', 'type'] as const) {
+    for (const field of [
+      'lang',
+      'finish',
+      'condition',
+      'qty',
+      'folder_id',
+      'position',
+      'notes',
+      'type'
+    ] as const) {
       expect(values[field]).toBe(before[field])
     }
   })
@@ -201,7 +243,10 @@ describe('applyCandidate', () => {
 
   it('omits the price fields when the candidate has no price', () => {
     const fields = catalogFields(
-      candidate({ image_url: null, price: { value: null, currency: 'USD', updated_at: null, reason: 'no_price' } })
+      candidate({
+        image_url: null,
+        price: { value: null, currency: 'USD', updated_at: null, reason: 'no_price' }
+      })
     )
     expect(fields).toEqual({ external_id: 'scryfall:bolt-lea' })
     expect(Object.keys(fields)).not.toContain('price_ref')
@@ -212,7 +257,11 @@ describe('applyCandidate', () => {
       { name: 'Rayo', name_en: null, set_name: null, set_code: null, number: null, rarity: null },
       candidate()
     )
-    expect(patch).toMatchObject({ name: 'Lightning Bolt', set_code: 'LEA', external_id: 'scryfall:bolt-lea' })
+    expect(patch).toMatchObject({
+      name: 'Lightning Bolt',
+      set_code: 'LEA',
+      external_id: 'scryfall:bolt-lea'
+    })
     expect(patch).not.toHaveProperty('lang')
     expect(patch).not.toHaveProperty('qty')
     expect(patch).not.toHaveProperty('notes')

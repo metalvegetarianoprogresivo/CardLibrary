@@ -78,9 +78,7 @@ function mergeCatalogFields(existing: IdenticalRow, incoming: CardCreateInput) {
       (incoming.price_updated_at !== null && incoming.price_updated_at > existing.price_updated_at))
   return {
     external_id: takesIdentifier ? incoming.external_id : existing.external_id,
-    official_image_url: takesIdentifier
-      ? incoming.official_image_url
-      : existing.official_image_url,
+    official_image_url: takesIdentifier ? incoming.official_image_url : existing.official_image_url,
     price_ref: incomingIsNewer ? incoming.price_ref : existing.price_ref,
     price_currency: incomingIsNewer ? incoming.price_currency : existing.price_currency,
     price_updated_at: incomingIsNewer ? incoming.price_updated_at : existing.price_updated_at

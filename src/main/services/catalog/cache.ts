@@ -71,7 +71,12 @@ export interface CatalogClient {
   get(
     path: string,
     query: Record<string, string>,
-    options: { signal: AbortSignal; spacing: Spacing; kind: Exclude<CacheKind, 'not_found'>; refresh?: boolean }
+    options: {
+      signal: AbortSignal
+      spacing: Spacing
+      kind: Exclude<CacheKind, 'not_found'>
+      refresh?: boolean
+    }
   ): Promise<CatalogClientReply>
 }
 

@@ -45,7 +45,9 @@ describe('compareCard', () => {
 
   it('treats zero-padded and "total" numbers as the same number', () => {
     expect(compareCard(identified({ number: '058' }), card({ number: '58' })).numberOk).toBe(true)
-    expect(compareCard(identified({ number: '58/198' }), card({ number: '58' })).numberOk).toBe(true)
+    expect(compareCard(identified({ number: '58/198' }), card({ number: '58' })).numberOk).toBe(
+      true
+    )
   })
 
   it('reports a different set code and a different number', () => {
@@ -76,11 +78,15 @@ describe('compareCard', () => {
   })
 
   it('reports a name that differs', () => {
-    expect(compareCard(identified({ name: 'Counterspell', nameEn: null }), card()).differences).toContain('name')
+    expect(
+      compareCard(identified({ name: 'Counterspell', nameEn: null }), card()).differences
+    ).toContain('name')
   })
 
   it('reports a finish the print does not offer', () => {
-    expect(compareCard(identified({ finish: 'Foil' }), card({ finishes: ['Normal'] })).differences).toContain('finish')
+    expect(
+      compareCard(identified({ finish: 'Foil' }), card({ finishes: ['Normal'] })).differences
+    ).toContain('finish')
   })
 
   it('keeps a Pokémon holo request consistent with a Holo print', () => {
@@ -98,17 +104,30 @@ describe('rankCards', () => {
       card({ externalId: 'a', setCode: 'M10', number: '146', releasedAt: '2009-07-17' }),
       card({ externalId: 'b', setCode: 'LEA', number: '161', releasedAt: '1993-08-05' }),
       card({ externalId: 'c', setCode: 'LEB', number: '161', releasedAt: '1994-01-01' }),
-      card({ externalId: 'd', setCode: 'M11', number: '161', name: 'Bolt', nameEn: 'Bolt', releasedAt: '2010-01-01' })
+      card({
+        externalId: 'd',
+        setCode: 'M11',
+        number: '161',
+        name: 'Bolt',
+        nameEn: 'Bolt',
+        releasedAt: '2010-01-01'
+      })
     ]
-    expect(rankCards(identified(), prints).map((print) => print.externalId)).toEqual(['b', 'c', 'd', 'a'])
+    expect(rankCards(identified(), prints).map((print) => print.externalId)).toEqual([
+      'b',
+      'c',
+      'd',
+      'a'
+    ])
   })
 
   it('breaks full ties by identifier so the order is stable', () => {
     const prints = [card({ externalId: 'scryfall:z' }), card({ externalId: 'scryfall:a' })]
-    expect(rankCards(identified({ setCode: null, number: null }), prints).map((print) => print.externalId)).toEqual([
-      'scryfall:a',
-      'scryfall:z'
-    ])
+    expect(
+      rankCards(identified({ setCode: null, number: null }), prints).map(
+        (print) => print.externalId
+      )
+    ).toEqual(['scryfall:a', 'scryfall:z'])
   })
 })
 
@@ -133,20 +152,27 @@ describe('classify', () => {
   })
 
   it('is ambiguous when several prints match', () => {
-    const result = classify(identified(), { cards: [card(), card({ externalId: 'scryfall:2' })], fuzzy: false })
+    const result = classify(identified(), {
+      cards: [card(), card({ externalId: 'scryfall:2' })],
+      fuzzy: false
+    })
     expect(result.status).toBe('ambiguous')
     expect(result.candidates).toHaveLength(2)
   })
 
   it('is ambiguous for a single print that contradicts the identification', () => {
-    expect(classify(identified({ setCode: 'M10' }), { cards: [card()], fuzzy: false }).status).toBe('ambiguous')
+    expect(classify(identified({ setCode: 'M10' }), { cards: [card()], fuzzy: false }).status).toBe(
+      'ambiguous'
+    )
   })
 
   it('returns at most MAX_CANDIDATES candidates', () => {
     const many = Array.from({ length: MAX_CANDIDATES + 4 }, (_, index) =>
       card({ externalId: `scryfall:${index}` })
     )
-    expect(classify(identified(), { cards: many, fuzzy: false }).candidates).toHaveLength(MAX_CANDIDATES)
+    expect(classify(identified(), { cards: many, fuzzy: false }).candidates).toHaveLength(
+      MAX_CANDIDATES
+    )
   })
 })
 

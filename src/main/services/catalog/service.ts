@@ -1,4 +1,9 @@
-import type { CatalogSource, VerifyInput, VerifySavedInput, VerificationResult } from '../../../shared/catalog'
+import type {
+  CatalogSource,
+  VerifyInput,
+  VerifySavedInput,
+  VerificationResult
+} from '../../../shared/catalog'
 import type { PreviewImageInput, PreviewImageResult } from '../../../shared/catalog'
 import { AppError } from '../../../shared/result'
 import type { Card, Currency, Game } from '../../../shared/schemas'
@@ -162,7 +167,13 @@ export function createCatalogService(options: CatalogServiceOptions): CatalogSer
       return runWithDeadline(requestId, (run) => {
         const verifyRun = { signal: run.signal, timedOut: run.timedOut, refresh: true }
         if (card.external_id) {
-          return verifyByIdentifier(card.external_id, identified, settingsView.currency, ports, verifyRun)
+          return verifyByIdentifier(
+            card.external_id,
+            identified,
+            settingsView.currency,
+            ports,
+            verifyRun
+          )
         }
         return verifyIdentified(identified, settingsView.currency, ports, verifyRun)
       })

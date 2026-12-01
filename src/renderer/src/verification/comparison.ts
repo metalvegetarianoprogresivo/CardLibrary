@@ -46,7 +46,10 @@ export function officialValues(candidate: Candidate): ComparableValues {
 }
 
 /** A field is `missing` when either side is blank; otherwise it is equal or different after normalizing. */
-export function compareWithCandidate(identified: ComparableValues, candidate: Candidate): ComparisonRow[] {
+export function compareWithCandidate(
+  identified: ComparableValues,
+  candidate: Candidate
+): ComparisonRow[] {
   const official = officialValues(candidate)
   return ROWS.map(({ key, label, normalize }) => {
     const left = identified[key].trim()

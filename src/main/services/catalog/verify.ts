@@ -9,13 +9,7 @@ import type { Currency } from '../../../shared/schemas'
 import { buildResult } from './match'
 import { reasonMessage } from './messages'
 import { CatalogError } from './http'
-import type {
-  CatalogPort,
-  Identified,
-  Lookup,
-  LookupContext,
-  LookupQuery
-} from './types'
+import type { CatalogPort, Identified, Lookup, LookupContext, LookupQuery } from './types'
 
 export interface VerifyPorts {
   scryfall: CatalogPort
@@ -105,7 +99,11 @@ export function unverifiedResult(
   return {
     status: 'unverified',
     reason,
-    message: reasonMessage(reason, source, retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
+    message: reasonMessage(
+      reason,
+      source,
+      retryAfterSeconds === undefined ? {} : { retryAfterSeconds }
+    ),
     source,
     candidates: [],
     notes: [],

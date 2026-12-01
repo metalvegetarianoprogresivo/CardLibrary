@@ -31,10 +31,14 @@ afterEach(() => {
 describe('createCatalogHttp', () => {
   it('sends the User-Agent and Accept headers and returns parsed JSON', async () => {
     const { http, requests } = makeHttp(() => json(200, { id: 'a' }))
-    const reply = await http.get('/cards/a', { format: 'json' }, {
-      signal: controller().signal,
-      spacing: 'standard'
-    })
+    const reply = await http.get(
+      '/cards/a',
+      { format: 'json' },
+      {
+        signal: controller().signal,
+        spacing: 'standard'
+      }
+    )
     expect(reply).toEqual({ found: true, data: { id: 'a' } })
     const headers = requests[0]!.init.headers as Record<string, string>
     expect(headers['User-Agent']).toBe('CardInventory/test')
@@ -132,9 +136,10 @@ describe('createCatalogHttp', () => {
 
   it('treats 404 as not found and keeps its JSON body', async () => {
     const { http } = makeHttp(() => json(404, { type: 'ambiguous' }))
-    expect(
-      await http.get('/a', {}, { signal: controller().signal, spacing: 'search' })
-    ).toEqual({ found: false, data: { type: 'ambiguous' } })
+    expect(await http.get('/a', {}, { signal: controller().signal, spacing: 'search' })).toEqual({
+      found: false,
+      data: { type: 'ambiguous' }
+    })
   })
 
   it('rejects an HTML or malformed success body as invalid_response', async () => {
@@ -179,7 +184,9 @@ describe('createCatalogHttp', () => {
     const { http, requests } = makeHttp(() => json(200, {}))
     const aborted = controller()
     aborted.abort()
-    await expect(http.get('/a', {}, { signal: aborted.signal, spacing: 'standard' })).rejects.toMatchObject({
+    await expect(
+      http.get('/a', {}, { signal: aborted.signal, spacing: 'standard' })
+    ).rejects.toMatchObject({
       reason: 'cancelled'
     })
     expect(requests).toHaveLength(0)

@@ -204,7 +204,8 @@ export function createSettingsStore(options: { filePath: string; cipher: Cipher 
 
     setVerification(change) {
       const parsed = SetVerificationInputSchema.safeParse(change)
-      if (!parsed.success) throw new AppError('validation', 'La configuración de verificación no es válida.')
+      if (!parsed.success)
+        throw new AppError('validation', 'La configuración de verificación no es válida.')
       const file = load()
       save({ ...file, verification: { ...file.verification, ...parsed.data } })
       return view()

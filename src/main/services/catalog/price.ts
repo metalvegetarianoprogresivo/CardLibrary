@@ -41,7 +41,10 @@ export function pickPrice(
   return { value: entry.value, currency, updated_at: entry.updatedAt, reason: null }
 }
 
-function unavailable(currency: Currency, reason: 'no_price' | 'finish_not_offered'): CandidatePrice {
+function unavailable(
+  currency: Currency,
+  reason: 'no_price' | 'finish_not_offered'
+): CandidatePrice {
   return { value: null, currency, updated_at: null, reason }
 }
 

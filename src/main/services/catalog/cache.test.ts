@@ -48,7 +48,10 @@ describe('catalog cache', () => {
     })
     const options = { signal, spacing: 'standard' as const, kind: 'card' as const }
 
-    expect(await client.get('/cards/x', {}, options)).toMatchObject({ found: true, data: { name: 'Bolt' } })
+    expect(await client.get('/cards/x', {}, options)).toMatchObject({
+      found: true,
+      data: { name: 'Bolt' }
+    })
     clock.advance(CACHE_TTL_MS.card - 1)
     expect(await client.get('/cards/x', {}, options)).toMatchObject({ data: { name: 'Bolt' } })
     expect(calls).toHaveLength(1)

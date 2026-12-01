@@ -50,7 +50,9 @@ describe('resultHeading', () => {
 
   it('distinguishes several prints from a single doubtful one', () => {
     const one = candidate({ value: 1, currency: 'USD', updated_at: null, reason: null })
-    expect(resultHeading(result({ status: 'ambiguous', candidates: [one, one] })).text).toMatch(/Varias/)
+    expect(resultHeading(result({ status: 'ambiguous', candidates: [one, one] })).text).toMatch(
+      /Varias/
+    )
     expect(resultHeading(result({ status: 'ambiguous', candidates: [one] })).text).toMatch(/dudosa/)
   })
 
@@ -93,7 +95,12 @@ describe('sourceLabel and noteTexts', () => {
 describe('priceSummary', () => {
   it('shows the amount with its age', () => {
     const text = priceSummary(
-      candidate({ value: 2.5, currency: 'USD', updated_at: '2026-11-27T09:00:00.000Z', reason: null }),
+      candidate({
+        value: 2.5,
+        currency: 'USD',
+        updated_at: '2026-11-27T09:00:00.000Z',
+        reason: null
+      }),
       NOW
     )
     expect(text).toMatch(/2\.50/)
@@ -102,7 +109,10 @@ describe('priceSummary', () => {
 
   it('explains a missing price by its reason', () => {
     expect(
-      priceSummary(candidate({ value: null, currency: 'USD', updated_at: null, reason: 'no_price' }), NOW)
+      priceSummary(
+        candidate({ value: null, currency: 'USD', updated_at: null, reason: 'no_price' }),
+        NOW
+      )
     ).toBe('Sin precio de referencia.')
     expect(
       priceSummary(

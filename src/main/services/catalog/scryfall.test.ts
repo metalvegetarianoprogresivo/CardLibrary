@@ -21,7 +21,14 @@ const bolt = {
   released_at: '1993-08-05',
   finishes: ['nonfoil'],
   image_uris: { normal: 'https://cards.scryfall.io/normal/front/bolt.jpg' },
-  prices: { usd: '2.50', usd_foil: null, eur: '1.80', eur_foil: null, usd_etched: null, eur_etched: null }
+  prices: {
+    usd: '2.50',
+    usd_foil: null,
+    eur: '1.80',
+    eur_foil: null,
+    usd_etched: null,
+    eur_etched: null
+  }
 }
 
 const boltNewer = {
@@ -31,7 +38,14 @@ const boltNewer = {
   set_name: 'Magic 2010',
   collector_number: '146',
   released_at: '2009-07-17',
-  prices: { usd: '0.30', usd_foil: '4.00', eur: null, eur_foil: null, usd_etched: null, eur_etched: null }
+  prices: {
+    usd: '0.30',
+    usd_foil: '4.00',
+    eur: null,
+    eur_foil: null,
+    usd_etched: null,
+    eur_etched: null
+  }
 }
 
 let db: Db
@@ -50,7 +64,12 @@ function harness(respond: (request: FakeRequest) => Response | Promise<Response>
     clock,
     userAgent: 'CardInventory/test'
   })
-  const client = createCatalogClient({ service: 'scryfall', http, cache: createCatalogCache(db), now: clock.now })
+  const client = createCatalogClient({
+    service: 'scryfall',
+    http,
+    cache: createCatalogCache(db),
+    now: clock.now
+  })
   const port = createScryfallPort({ client, now: clock.now })
   return { port, requests: recorder.requests }
 }
@@ -95,7 +114,10 @@ describe('Scryfall adapter', () => {
       request.url.pathname.endsWith('/es') ? json(404, { type: 'not_found' }) : json(200, bolt)
     )
     const lookup = await port.byPrint(query({ lang: 'es' }), ctx())
-    expect(requests.map((request) => request.url.pathname)).toEqual(['/cards/lea/161/es', '/cards/lea/161/en'])
+    expect(requests.map((request) => request.url.pathname)).toEqual([
+      '/cards/lea/161/es',
+      '/cards/lea/161/en'
+    ])
     expect(lookup).toMatchObject({ englishFallback: true, fuzzy: false })
     expect(lookup.cards).toHaveLength(1)
   })
@@ -119,14 +141,18 @@ describe('Scryfall adapter', () => {
 
   it('treats a fuzzy name with several hits as ambiguous prints, not a single hit', async () => {
     const { port, requests } = harness((request) => {
-      if (request.url.pathname === '/cards/named') return json(404, { object: 'error', type: 'ambiguous' })
+      if (request.url.pathname === '/cards/named')
+        return json(404, { object: 'error', type: 'ambiguous' })
       return json(200, { object: 'list', data: [bolt, boltNewer] })
     })
     const lookup = await port.byName(query({ name: 'Bolt', nameEn: null, setCode: null }), ctx())
     expect(requests[0]!.url.searchParams.get('fuzzy')).toBe('Bolt')
     expect(requests[1]!.url.searchParams.get('q')).toBe('Bolt unique:prints')
     expect(lookup).toMatchObject({ fuzzy: true, englishFallback: false })
-    expect(lookup.cards.map((card) => card.externalId)).toEqual(['scryfall:bolt-lea', 'scryfall:bolt-m10'])
+    expect(lookup.cards.map((card) => card.externalId)).toEqual([
+      'scryfall:bolt-lea',
+      'scryfall:bolt-m10'
+    ])
   })
 
   it('takes the exact print list of a single fuzzy hit, newest first', async () => {

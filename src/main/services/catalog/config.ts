@@ -22,8 +22,12 @@ export interface CatalogConfigOptions {
  * URLs. Any other value falls back to the official address.
  */
 export function resolveCatalogConfig(options: CatalogConfigOptions): CatalogConfig {
-  const scryfallOverride = options.isPackaged ? undefined : overrideFor(options.env['SCRYFALL_BASE_URL'])
-  const tcgdexOverride = options.isPackaged ? undefined : overrideFor(options.env['TCGDEX_BASE_URL'])
+  const scryfallOverride = options.isPackaged
+    ? undefined
+    : overrideFor(options.env['SCRYFALL_BASE_URL'])
+  const tcgdexOverride = options.isPackaged
+    ? undefined
+    : overrideFor(options.env['TCGDEX_BASE_URL'])
   const overrideOrigins = [scryfallOverride, tcgdexOverride]
     .filter((value): value is string => value !== undefined)
     .map((value) => new URL(value).origin)

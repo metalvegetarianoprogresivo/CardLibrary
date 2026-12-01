@@ -156,7 +156,14 @@ describe('createOrMergeCard', () => {
 })
 
 describe('catalog fields on merge', () => {
-  const base = { game: 'mtg', name: 'Lightning Bolt', set_name: 'Alpha', set_code: 'LEA', number: '161', lang: 'en' } as const
+  const base = {
+    game: 'mtg',
+    name: 'Lightning Bolt',
+    set_name: 'Alpha',
+    set_code: 'LEA',
+    number: '161',
+    lang: 'en'
+  } as const
   const priced = (price: number, updatedAt: string | null) => ({
     price_ref: price,
     price_currency: 'USD',
@@ -179,7 +186,11 @@ describe('catalog fields on merge', () => {
   })
 
   it('keeps an existing external id and image when the incoming card has others', () => {
-    createCard(db, { ...base, external_id: 'scryfall:old', official_image_url: 'https://cards.scryfall.io/old.jpg' })
+    createCard(db, {
+      ...base,
+      external_id: 'scryfall:old',
+      official_image_url: 'https://cards.scryfall.io/old.jpg'
+    })
     const merged = createCard(db, {
       ...base,
       external_id: 'scryfall:new',
@@ -194,7 +205,11 @@ describe('catalog fields on merge', () => {
   it('takes the newer reference price and its currency and time', () => {
     createCard(db, { ...base, ...priced(1, '2026-11-01T00:00:00.000Z') })
     const merged = createCard(db, { ...base, ...priced(2.5, '2026-11-20T00:00:00.000Z') })
-    expect(merged).toMatchObject({ price_ref: 2.5, price_currency: 'USD', price_updated_at: '2026-11-20T00:00:00.000Z' })
+    expect(merged).toMatchObject({
+      price_ref: 2.5,
+      price_currency: 'USD',
+      price_updated_at: '2026-11-20T00:00:00.000Z'
+    })
   })
 
   it('keeps a stored price when the incoming one is older', () => {
@@ -205,7 +220,12 @@ describe('catalog fields on merge', () => {
 
   it('never replaces a stored price with a missing one', () => {
     createCard(db, { ...base, ...priced(2.5, '2026-11-20T00:00:00.000Z') })
-    const merged = createCard(db, { ...base, price_ref: null, price_currency: null, price_updated_at: null })
+    const merged = createCard(db, {
+      ...base,
+      price_ref: null,
+      price_currency: null,
+      price_updated_at: null
+    })
     expect(merged).toMatchObject({ price_ref: 2.5, price_currency: 'USD' })
   })
 

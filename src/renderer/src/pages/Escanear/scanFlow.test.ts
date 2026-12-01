@@ -186,7 +186,11 @@ describe('retry and manual entry', () => {
 describe('applying a verified candidate', () => {
   const review = () =>
     run([startIdentify(), { type: 'identified', requestId: 'r1', result: identified }])
-  const catalog = { external_id: 'scryfall:lea-161', price_ref: 2.5, price_currency: 'USD' as const }
+  const catalog = {
+    external_id: 'scryfall:lea-161',
+    price_ref: 2.5,
+    price_currency: 'USD' as const
+  }
 
   it('does nothing until an apply action arrives', () => {
     const state = review()
@@ -236,9 +240,9 @@ describe('applying a verified candidate', () => {
 
   it('apply is ignored outside review', () => {
     const state = initialScanState()
-    expect(
-      scanReducer(state, { type: 'apply', values: state.form, catalog, updated: [] })
-    ).toBe(state)
+    expect(scanReducer(state, { type: 'apply', values: state.form, catalog, updated: [] })).toBe(
+      state
+    )
   })
 
   it('a new capture starts without any catalog data', () => {
@@ -248,10 +252,7 @@ describe('applying a verified candidate', () => {
       catalog,
       updated: []
     })
-    const next = scanReducer(
-      scanReducer(applied, { type: 'discard' }),
-      startIdentify('r2')
-    )
+    const next = scanReducer(scanReducer(applied, { type: 'discard' }), startIdentify('r2'))
     expect(next.catalog).toBeNull()
     expect(next.updated).toEqual([])
   })
