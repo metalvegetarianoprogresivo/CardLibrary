@@ -7,6 +7,8 @@ import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } f
 import type { Db } from '../db/database'
 import { createFolder, deleteFolder, getFolder, listFolders, updateFolder } from '../db/folders'
 import type { ImageStore } from '../db/images'
+import type { BackupService } from '../services/backup/service'
+import { createBackupService } from '../services/backup/service'
 import type { CatalogService } from '../services/catalog/service'
 import type { IdentifyService } from '../services/identify'
 import { saveScannedCard } from '../services/save-scan'
@@ -21,6 +23,7 @@ export interface AppContext {
   camera: CameraPlatformAdapter
   identify: IdentifyService
   catalog: CatalogService
+  backup?: BackupService
 }
 
 export function registerIpcHandlers(
@@ -29,6 +32,7 @@ export function registerIpcHandlers(
   options: HandleOptions = {}
 ): void {
   const { db, images, settings, camera, identify, catalog } = context
+  const backup = context.backup ?? createBackupService({ db })
   const on = <C extends keyof typeof REQUEST_SCHEMAS, R>(
     channel: C,
     fn: (input: z.output<(typeof REQUEST_SCHEMAS)[C]>) => R | Promise<R>
@@ -82,4 +86,8 @@ export function registerIpcHandlers(
   on(CHANNELS.scan.save, (input) => saveScannedCard({ db, images }, input))
 
   on(CHANNELS.camera.ensureAccess, () => ensureCameraAccess(camera))
+
+  on(CHANNELS.backup.exportCsv, (input) => backup.exportCsv(input))
+  on(CHANNELS.backup.exportJson, (input) => backup.exportJson(input))
+  on(CHANNELS.backup.importJson, (input) => backup.importJson(input))
 }
