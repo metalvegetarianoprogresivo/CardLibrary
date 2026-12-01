@@ -52,11 +52,21 @@ function buildPorts(respond: (request: FakeRequest) => Response | Promise<Respon
   })
   const ports: VerifyPorts = {
     scryfall: createScryfallPort({
-      client: createCatalogClient({ service: 'scryfall', http: scryfallHttp, cache: createCatalogCache(db), now: clock.now }),
+      client: createCatalogClient({
+        service: 'scryfall',
+        http: scryfallHttp,
+        cache: createCatalogCache(db),
+        now: clock.now
+      }),
       now: clock.now
     }),
     tcgdex: createTcgdexPort({
-      client: createCatalogClient({ service: 'tcgdex', http: tcgdexHttp, cache: createCatalogCache(db), now: clock.now })
+      client: createCatalogClient({
+        service: 'tcgdex',
+        http: tcgdexHttp,
+        cache: createCatalogCache(db),
+        now: clock.now
+      })
     })
   }
   return { ports, scryfallRecorder, tcgdexRecorder }
@@ -117,12 +127,16 @@ describe('verifyIdentified', () => {
     const { ports } = buildPorts(() => json(404, { object: 'error', type: 'not_found' }))
     const result = await verifyIdentified(magicBolt, 'USD', ports, run())
     expect(result).toMatchObject({ status: 'unverified', reason: 'not_found', candidates: [] })
+    expect(result.message).toBe('No encontramos esta carta en Scryfall.')
   })
 
   it('is ambiguous when the name matches several prints and none is pinned', async () => {
     const { ports } = buildPorts((request) => {
       if (request.url.pathname === '/cards/named') return json(404, { type: 'ambiguous' })
-      return json(200, { object: 'list', data: [bolt, { ...bolt, id: 'bolt-m10', set: 'm10', collector_number: '146' }] })
+      return json(200, {
+        object: 'list',
+        data: [bolt, { ...bolt, id: 'bolt-m10', set: 'm10', collector_number: '146' }]
+      })
     })
     const result = await verifyIdentified(
       { ...magicBolt, setCode: null, number: null },
@@ -158,9 +172,14 @@ describe('verifyIdentified', () => {
   it('verifies a Pokémon card by name and number, with its TCGdex price in the chosen currency', async () => {
     const { ports } = buildPorts((request) => {
       const path = request.url.pathname.replace(/^\/v2/, '')
-      if (path === '/en/cards') return json(200, [{ id: 'swsh3-136', localId: '136', name: 'Pikachu' }])
+      if (path === '/en/cards')
+        return json(200, [{ id: 'swsh3-136', localId: '136', name: 'Pikachu' }])
       if (path === '/en/sets/swsh3') {
-        return json(200, { id: 'swsh3', name: 'Darkness Ablaze', abbreviation: { official: 'DAA' } })
+        return json(200, {
+          id: 'swsh3',
+          name: 'Darkness Ablaze',
+          abbreviation: { official: 'DAA' }
+        })
       }
       if (path === '/en/cards/swsh3-136') {
         return json(200, {
@@ -211,7 +230,12 @@ describe('verifyIdentified', () => {
     })
     const ports: VerifyPorts = {
       scryfall: createScryfallPort({
-        client: createCatalogClient({ service: 'scryfall', http, cache: createCatalogCache(db), now: clock.now }),
+        client: createCatalogClient({
+          service: 'scryfall',
+          http,
+          cache: createCatalogCache(db),
+          now: clock.now
+        }),
         now: clock.now
       }),
       tcgdex: buildPorts(() => json(200, {})).ports.tcgdex
@@ -224,7 +248,11 @@ describe('verifyIdentified', () => {
   it('keeps the retry-after hint when the service is rate limiting', async () => {
     const { ports } = buildPorts(() => json(429, {}, { 'retry-after': '12' }))
     const result = await verifyIdentified(magicBolt, 'USD', ports, run())
-    expect(result).toMatchObject({ status: 'unverified', reason: 'rate_limited', retryAfterSeconds: 12 })
+    expect(result).toMatchObject({
+      status: 'unverified',
+      reason: 'rate_limited',
+      retryAfterSeconds: 12
+    })
   })
 
   it('reports a deadline abort as timeout rather than cancelled', async () => {
