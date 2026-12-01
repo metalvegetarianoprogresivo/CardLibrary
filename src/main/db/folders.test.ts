@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createCard } from './cards'
+import { createCard, updateCard } from './cards'
 import { openDatabase } from './database'
 import type { Db } from './database'
 import {
   createFolder,
   deleteFolder,
+  folderStats,
   folderSubtreeIds,
   getFolder,
   listFolders,
@@ -134,5 +135,44 @@ describe('deleteFolder', () => {
 
   it('reports not_found for unknown folders', () => {
     expect(() => deleteFolder(db, 5)).toThrowError(expect.objectContaining({ code: 'not_found' }))
+  })
+})
+
+describe('folderStats', () => {
+  it('returns empty for an empty database', () => {
+    expect(folderStats(db)).toEqual([])
+  })
+
+  it('counts direct cards and children for nested folders', () => {
+    const root = createFolder(db, { name: 'Binder', place: null, parent_id: null })
+    const page = createFolder(db, { name: 'Página 1', place: null, parent_id: root.id })
+    createFolder(db, { name: 'Página 2', place: null, parent_id: root.id })
+    createCard(db, { game: 'mtg', name: 'En raíz', folder_id: root.id })
+    createCard(db, { game: 'mtg', name: 'En página a', folder_id: page.id })
+    createCard(db, { game: 'mtg', name: 'En página b', folder_id: page.id })
+    createCard(db, { game: 'mtg', name: 'Sin carpeta' })
+
+    const byId = new Map(folderStats(db).map((row) => [row.id, row]))
+    expect(byId.get(root.id)).toEqual({
+      id: root.id,
+      direct_card_count: 1,
+      child_folder_count: 2
+    })
+    expect(byId.get(page.id)).toEqual({
+      id: page.id,
+      direct_card_count: 2,
+      child_folder_count: 0
+    })
+  })
+
+  it('updates after cards leave and a child is deleted', () => {
+    const root = createFolder(db, { name: 'Caja', place: null, parent_id: null })
+    const child = createFolder(db, { name: 'Divisor', place: null, parent_id: root.id })
+    const card = createCard(db, { game: 'mtg', name: 'Bolt', folder_id: root.id })
+    updateCard(db, card.id, { folder_id: null })
+    deleteFolder(db, child.id)
+    expect(folderStats(db)).toEqual([
+      { id: root.id, direct_card_count: 0, child_folder_count: 0 }
+    ])
   })
 })

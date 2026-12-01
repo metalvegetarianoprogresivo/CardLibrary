@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  bulkMoveCards,
   createCard,
   createOrMergeCard,
   deleteCard,
@@ -352,5 +353,92 @@ describe('listCards', () => {
     expect(names('set')).toEqual(['B', 'C', 'A'])
     expect(names('rarity')).toEqual(['B', 'A', 'C'])
     expect(names('created_at', 'desc')).toEqual(['C', 'B', 'A'])
+  })
+})
+
+describe('bulkMoveCards', () => {
+  it('moves cards to a folder and keeps positions when omitted', () => {
+    const folder = createFolder(db, { name: 'Binder', place: null, parent_id: null })
+    const a = createCard(db, { game: 'mtg', name: 'A', position: 'P1' })
+    const b = createCard(db, { game: 'mtg', name: 'B', position: 'P2' })
+    const result = bulkMoveCards(db, { card_ids: [a.id, b.id], folder_id: folder.id })
+    expect(result).toEqual({ moved: 2, merged: 0 })
+    expect(getCard(db, a.id)).toMatchObject({ folder_id: folder.id, position: 'P1' })
+    expect(getCard(db, b.id)).toMatchObject({ folder_id: folder.id, position: 'P2' })
+  })
+
+  it('sets a shared position override and can clear the folder', () => {
+    const folder = createFolder(db, { name: 'Caja', place: null, parent_id: null })
+    const card = createCard(db, {
+      game: 'mtg',
+      name: 'Bolt',
+      folder_id: folder.id,
+      position: 'Old'
+    })
+    bulkMoveCards(db, { card_ids: [card.id], folder_id: folder.id, position: 'Nueva' })
+    expect(getCard(db, card.id).position).toBe('Nueva')
+    bulkMoveCards(db, { card_ids: [card.id], folder_id: null, position: null })
+    expect(getCard(db, card.id)).toMatchObject({ folder_id: null, position: null })
+  })
+
+  it('aborts when a card or destination folder is missing', () => {
+    const folder = createFolder(db, { name: 'Caja', place: null, parent_id: null })
+    const card = createCard(db, { game: 'mtg', name: 'Bolt', position: 'P1' })
+    expect(() => bulkMoveCards(db, { card_ids: [card.id, 999], folder_id: folder.id })).toThrowError(
+      expect.objectContaining({ code: 'not_found' })
+    )
+    expect(getCard(db, card.id)).toMatchObject({ folder_id: null, position: 'P1' })
+    expect(() => bulkMoveCards(db, { card_ids: [card.id], folder_id: 99 })).toThrowError(
+      expect.objectContaining({ code: 'invalid_reference' })
+    )
+    expect(getCard(db, card.id)).toMatchObject({ folder_id: null })
+  })
+
+  it('dedupes ids and merges identical cards after a move', () => {
+    const folder = createFolder(db, { name: 'Binder', place: null, parent_id: null })
+    const a = createCard(db, {
+      game: 'mtg',
+      name: 'Bolt',
+      folder_id: null,
+      position: 'P1',
+      qty: 2
+    })
+    const b = createCard(db, {
+      game: 'mtg',
+      name: 'Bolt',
+      folder_id: folder.id,
+      position: 'P1',
+      qty: 3
+    })
+    const result = bulkMoveCards(db, {
+      card_ids: [a.id, a.id],
+      folder_id: folder.id
+    })
+    expect(result.moved).toBe(1)
+    expect(result.merged).toBe(1)
+    expect(count()).toBe(1)
+    const survivor = listCards(db)[0]!
+    expect(survivor.qty).toBe(5)
+    expect(survivor.folder_id).toBe(folder.id)
+    expect(survivor.position).toBe('P1')
+    expect(survivor.id).toBe(Math.min(a.id, b.id))
+  })
+
+  it('merges two selected cards that become identical', () => {
+    const folder = createFolder(db, { name: 'Destino', place: null, parent_id: null })
+    const a = createCard(db, { game: 'mtg', name: 'Bolt', position: 'X', qty: 1 })
+    const b = createCard(db, { game: 'mtg', name: 'Bolt', position: 'Y', qty: 4 })
+    const result = bulkMoveCards(db, {
+      card_ids: [a.id, b.id],
+      folder_id: folder.id,
+      position: 'Same'
+    })
+    expect(result).toEqual({ moved: 2, merged: 1 })
+    expect(count()).toBe(1)
+    expect(listCards(db)[0]).toMatchObject({
+      qty: 5,
+      folder_id: folder.id,
+      position: 'Same'
+    })
   })
 })

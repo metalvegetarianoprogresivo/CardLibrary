@@ -4,7 +4,8 @@ Aplicación de escritorio multiplataforma (macOS, Windows y Linux) para llevar e
 Magic: The Gathering y Pokémon TCG. Incluye ventana segura, base de datos SQLite con búsqueda de texto
 completo, carpetas, colección, ajustes con las claves de API cifradas, captura con cámara e **identificación de
 cartas con visión** (Anthropic u OpenAI, a elección) y **verificación contra Scryfall (Magic) y TCGdex
-(Pokémon)** con precio de referencia. La interfaz de carpetas, el respaldo y la firma llegan en cambios
+(Pokémon)** con precio de referencia. Incluye la página **Carpetas** (árbol jerárquico) y en **Colección**
+el filtro por carpeta, edición de ubicación y movimiento masivo. El respaldo y la firma llegan en cambios
 posteriores.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
@@ -87,6 +88,20 @@ La app usa el directorio `userData` de Electron (carpeta `Card Inventory`). Ahí
 
 `CARD_INVENTORY_DATA_DIR` reemplaza esta ruta. En Linux, si no hay un llavero disponible (`basic_text`), la app
 se niega a guardar la clave de API en lugar de dejarla en texto plano.
+
+## Carpetas y movimiento masivo
+
+La página **Carpetas** muestra el árbol de ubicaciones físicas (binder › página, caja › divisor, etc.).
+Puedes crear carpetas raíz o subcarpetas, editar nombre y lugar, mover (cambiar padre) y eliminar solo
+carpetas vacías. Cada nodo muestra cuántas cartas tiene directamente y cuántas subcarpetas.
+
+En **Colección**:
+
+- Filtra por carpeta (opción *Incluir subcarpetas*).
+- **Ubicación** en cada fila edita carpeta y posición de una carta.
+- En pantallas estrechas usa **Modo selección**; en pantallas anchas los checkboxes están visibles.
+- **Mover…** envía hasta 500 cartas a una carpeta destino. Si dejas la posición compartida sin marcar,
+  cada carta conserva la suya.
 
 ## Cámara
 

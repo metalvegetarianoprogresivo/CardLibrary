@@ -28,6 +28,8 @@
     "src/preload/**/*",
     "src/shared/**/*",
     "src/renderer/src/**/*.test.ts",
+    "src/renderer/src/folders/folderPath.ts",
+    "src/renderer/src/folders/folderTree.ts",
     "src/renderer/src/pages/Escanear/cameraIssues.ts",
     "src/renderer/src/pages/Escanear/cameraDevices.ts",
     "src/renderer/src/pages/Escanear/formModel.ts",

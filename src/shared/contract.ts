@@ -19,6 +19,7 @@ import type {
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
+  CardBulkMoveInputSchema,
   CardCreateInputSchema,
   CardListInputSchema,
   CardSearchInputSchema,
@@ -34,11 +35,14 @@ import {
 import type {
   CameraAccessResult,
   Card,
+  CardBulkMoveRequest,
+  CardBulkMoveResult,
   CardCreateRequest,
   CardListRequest,
   CardSearchRequest,
   CardUpdateInput,
   Folder,
+  FolderStatsEntry,
   IdRequest,
   ProviderId,
   SettingsView,
@@ -54,6 +58,7 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.folders.get]: IdRequestSchema,
   [CHANNELS.folders.update]: FolderUpdateInputSchema,
   [CHANNELS.folders.delete]: IdRequestSchema,
+  [CHANNELS.folders.stats]: noPayload,
   [CHANNELS.cards.create]: CardCreateInputSchema,
   [CHANNELS.cards.get]: IdRequestSchema,
   [CHANNELS.cards.list]: CardListInputSchema.optional().transform((value) =>
@@ -62,6 +67,7 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.cards.update]: CardUpdateInputSchema,
   [CHANNELS.cards.delete]: IdRequestSchema,
   [CHANNELS.cards.search]: CardSearchInputSchema,
+  [CHANNELS.cards.bulkMove]: CardBulkMoveInputSchema,
   [CHANNELS.settings.get]: noPayload,
   [CHANNELS.settings.setActiveProvider]: SetActiveProviderInputSchema,
   [CHANNELS.settings.setApiKey]: SetApiKeyInputSchema,
@@ -92,12 +98,14 @@ export interface ApiContract {
     response: Folder
   }
   [CHANNELS.folders.delete]: { request: IdRequest; response: null }
+  [CHANNELS.folders.stats]: { request: undefined; response: FolderStatsEntry[] }
   [CHANNELS.cards.create]: { request: CardCreateRequest; response: Card }
   [CHANNELS.cards.get]: { request: IdRequest; response: Card }
   [CHANNELS.cards.list]: { request: CardListRequest | undefined; response: Card[] }
   [CHANNELS.cards.update]: { request: CardUpdateInput; response: Card }
   [CHANNELS.cards.delete]: { request: IdRequest; response: null }
   [CHANNELS.cards.search]: { request: CardSearchRequest; response: Card[] }
+  [CHANNELS.cards.bulkMove]: { request: CardBulkMoveRequest; response: CardBulkMoveResult }
   [CHANNELS.settings.get]: { request: undefined; response: SettingsView }
   [CHANNELS.settings.setActiveProvider]: {
     request: { provider: ProviderId }
@@ -142,6 +150,7 @@ export interface WindowApi {
     get: ApiFn<typeof CHANNELS.folders.get>
     update: ApiFn<typeof CHANNELS.folders.update>
     delete: ApiFn<typeof CHANNELS.folders.delete>
+    stats: ApiFn<typeof CHANNELS.folders.stats>
   }
   cards: {
     create: ApiFn<typeof CHANNELS.cards.create>
@@ -150,6 +159,7 @@ export interface WindowApi {
     update: ApiFn<typeof CHANNELS.cards.update>
     delete: ApiFn<typeof CHANNELS.cards.delete>
     search: ApiFn<typeof CHANNELS.cards.search>
+    bulkMove: ApiFn<typeof CHANNELS.cards.bulkMove>
   }
   settings: {
     get: ApiFn<typeof CHANNELS.settings.get>

@@ -1,10 +1,9 @@
 import { CONDITIONS, FINISHES, PROVIDER_LABELS } from '@shared/schemas'
 import type { Folder } from '@shared/schemas'
-import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '../../components/Button'
+import { FolderPicker } from '../../components/FolderPicker'
 import { Notice } from '../../components/Notice'
-import { buildFolderPaths } from '../Coleccion/folderPath'
 import { isHighlighted } from './formModel'
 import type { FormField } from './formModel'
 import styles from './ReviewForm.module.css'
@@ -38,13 +37,6 @@ export function ReviewForm({
   onDiscard
 }: ReviewFormProps) {
   const { form, errors, uncertain, source } = state
-
-  const folderOptions = useMemo(() => {
-    const paths = buildFolderPaths(folders)
-    return folders
-      .map((folder) => ({ id: folder.id, label: paths.get(folder.id) ?? folder.name }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'es'))
-  }, [folders])
 
   function field(
     name: FormField,
@@ -136,11 +128,6 @@ export function ReviewForm({
       )
     }
 
-  const folderControl = select(
-    folderOptions.map((option) => [String(option.id), option.label] as const),
-    'Sin carpeta'
-  )
-
   return (
     <form
       className={styles.form}
@@ -205,7 +192,18 @@ export function ReviewForm({
             onChange={(event) => props.onChange(event.target.value)}
           />
         ))}
-        {field('folder_id', 'Carpeta', (props) => folderControl(props))}
+        {field('folder_id', 'Carpeta', (props) => (
+          <FolderPicker
+            id={props.id}
+            className={styles.input}
+            folders={folders}
+            value={props.value === '' ? null : Number(props.value)}
+            disabled={props.disabled}
+            aria-invalid={props['aria-invalid']}
+            aria-describedby={props['aria-describedby']}
+            onChange={(folderId) => props.onChange(folderId === null ? '' : String(folderId))}
+          />
+        ))}
         {field('position', 'Posición', text)}
         <div className={styles.wide}>
           {field('notes', 'Notas', (props) => (
