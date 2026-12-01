@@ -89,13 +89,12 @@ export function Coleccion() {
         subtitle="Busca por nombre, set, número, rareza o ubicación. Ignora acentos y mayúsculas."
       />
 
-      {notice ? (
-        <Notice tone="success">{notice}</Notice>
-      ) : null}
+      {notice ? <Notice tone="success">{notice}</Notice> : null}
 
       {!verifyEnabled ? (
         <p className={styles.muted}>
-          La verificación está desactivada. Actívala en Ajustes para consultar precios de referencia.
+          La verificación está desactivada. Actívala en Ajustes para consultar precios de
+          referencia.
         </p>
       ) : null}
 

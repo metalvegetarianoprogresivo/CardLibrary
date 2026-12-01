@@ -26,7 +26,9 @@ const ScryfallCardSchema = z.object({
   released_at: z.string().nullish(),
   finishes: z.array(z.string()).nullish(),
   image_uris: z.object({ normal: z.string().nullish() }).nullish(),
-  card_faces: z.array(z.object({ image_uris: z.object({ normal: z.string().nullish() }).nullish() })).nullish(),
+  card_faces: z
+    .array(z.object({ image_uris: z.object({ normal: z.string().nullish() }).nullish() }))
+    .nullish(),
   prices: z.record(z.string(), z.string().nullish()).nullish()
 })
 type ScryfallCard = z.infer<typeof ScryfallCardSchema>
@@ -35,7 +37,10 @@ const ScryfallListSchema = z.object({ data: z.array(ScryfallCardSchema) })
 
 const SOURCE = 'scryfall'
 
-export function createScryfallPort(args: { client: CatalogClient; now: () => number }): CatalogPort {
+export function createScryfallPort(args: {
+  client: CatalogClient
+  now: () => number
+}): CatalogPort {
   const { client, now } = args
 
   async function request(
@@ -176,13 +181,22 @@ export function createScryfallPort(args: { client: CatalogClient; now: () => num
 }
 
 function isAmbiguous(data: unknown): boolean {
-  return typeof data === 'object' && data !== null && (data as { type?: unknown }).type === 'ambiguous'
+  return (
+    typeof data === 'object' && data !== null && (data as { type?: unknown }).type === 'ambiguous'
+  )
 }
 
 function mapFinishes(list: string[] | null | undefined): Finish[] {
   const finishes: Finish[] = []
   for (const value of list ?? ['nonfoil']) {
-    const finish = value === 'nonfoil' ? 'Normal' : value === 'foil' ? 'Foil' : value === 'etched' ? 'Otro' : null
+    const finish =
+      value === 'nonfoil'
+        ? 'Normal'
+        : value === 'foil'
+          ? 'Foil'
+          : value === 'etched'
+            ? 'Otro'
+            : null
     if (finish && !finishes.includes(finish)) finishes.push(finish)
   }
   return finishes.length > 0 ? finishes : ['Normal']

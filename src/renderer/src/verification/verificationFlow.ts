@@ -66,7 +66,12 @@ export function verificationReducer(
 ): VerificationState {
   switch (action.type) {
     case 'start':
-      return { ...INITIAL_VERIFICATION, step: 'verifying', requestId: action.requestId, sent: action.sent }
+      return {
+        ...INITIAL_VERIFICATION,
+        step: 'verifying',
+        requestId: action.requestId,
+        sent: action.sent
+      }
 
     case 'resolved': {
       if (state.step !== 'verifying' || action.requestId !== state.requestId) return state
@@ -89,7 +94,10 @@ export function verificationReducer(
       return state.step === 'verifying' ? INITIAL_VERIFICATION : state
 
     case 'select':
-      if (!state.result || !state.result.candidates.some((c) => c.external_id === action.externalId)) {
+      if (
+        !state.result ||
+        !state.result.candidates.some((c) => c.external_id === action.externalId)
+      ) {
         return state
       }
       return { ...state, selectedId: action.externalId }

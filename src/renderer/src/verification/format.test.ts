@@ -13,8 +13,12 @@ describe('formatPrice', () => {
 
 describe('storedPrice', () => {
   it('is null without a price or with an unknown currency', () => {
-    expect(storedPrice({ price_ref: null, price_currency: 'USD', price_updated_at: null }, NOW)).toBeNull()
-    expect(storedPrice({ price_ref: 3, price_currency: 'GBP', price_updated_at: null }, NOW)).toBeNull()
+    expect(
+      storedPrice({ price_ref: null, price_currency: 'USD', price_updated_at: null }, NOW)
+    ).toBeNull()
+    expect(
+      storedPrice({ price_ref: 3, price_currency: 'GBP', price_updated_at: null }, NOW)
+    ).toBeNull()
   })
 
   it('shows the amount and its age', () => {

@@ -30,9 +30,11 @@ export function createImagePreviewer(options: ImagePreviewOptions): ImagePreview
   const log = options.log ?? (() => undefined)
 
   function assertAllowed(url: URL): void {
-    const httpsHost = url.protocol === 'https:' && (IMAGE_HOSTS as readonly string[]).includes(url.hostname)
+    const httpsHost =
+      url.protocol === 'https:' && (IMAGE_HOSTS as readonly string[]).includes(url.hostname)
     const devMatch = options.devOrigin !== null && url.origin === options.devOrigin
-    if (!httpsHost && !devMatch) throw new AppError('validation', 'La imagen no está en un servicio permitido.')
+    if (!httpsHost && !devMatch)
+      throw new AppError('validation', 'La imagen no está en un servicio permitido.')
   }
 
   function remember(url: string, image: PreviewImage): void {

@@ -4,10 +4,16 @@ import type { CatalogCard, PriceSlot } from './types'
 
 type Prices = CatalogCard['prices']
 
-function prices(usd: Partial<Record<PriceSlot, number | null>> = {}, eur: Partial<Record<PriceSlot, number | null>> = {}): Prices {
+function prices(
+  usd: Partial<Record<PriceSlot, number | null>> = {},
+  eur: Partial<Record<PriceSlot, number | null>> = {}
+): Prices {
   const toEntries = (values: Partial<Record<PriceSlot, number | null>>) =>
     Object.fromEntries(
-      Object.entries(values).map(([slot, value]) => [slot, { value: value ?? null, updatedAt: '2026-11-20T00:00:00.000Z' }])
+      Object.entries(values).map(([slot, value]) => [
+        slot,
+        { value: value ?? null, updatedAt: '2026-11-20T00:00:00.000Z' }
+      ])
     )
   return { USD: toEntries(usd), EUR: toEntries(eur) }
 }
@@ -150,7 +156,10 @@ describe('pickPrice', () => {
 
   it('never converts between currencies', () => {
     const card = { prices: prices({ normal: 2.5 }), finishes: ['Normal' as const] }
-    expect(pickPrice('mtg', 'Normal', 'EUR', card)).toMatchObject({ value: null, reason: 'no_price' })
+    expect(pickPrice('mtg', 'Normal', 'EUR', card)).toMatchObject({
+      value: null,
+      reason: 'no_price'
+    })
   })
 })
 

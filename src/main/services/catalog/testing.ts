@@ -34,7 +34,9 @@ export interface FakeFetch {
 }
 
 /** Answers each request from `respond`; the handler may return a promise or never settle. */
-export function fakeFetch(respond: (request: FakeRequest) => Response | Promise<Response>): FakeFetch {
+export function fakeFetch(
+  respond: (request: FakeRequest) => Response | Promise<Response>
+): FakeFetch {
   const requests: FakeRequest[] = []
   return {
     requests,
@@ -46,7 +48,11 @@ export function fakeFetch(respond: (request: FakeRequest) => Response | Promise<
   }
 }
 
-export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+export function json(
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json', ...headers }
@@ -56,6 +62,8 @@ export function json(status: number, body: unknown, headers: Record<string, stri
 /** A request that stays open until the caller aborts it, as a stalled server would. */
 export function hanging(request: FakeRequest): Promise<Response> {
   return new Promise<Response>((_resolve, reject) => {
-    request.init.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true })
+    request.init.signal?.addEventListener('abort', () => reject(new Error('aborted')), {
+      once: true
+    })
   })
 }

@@ -11,7 +11,11 @@ function image(bytes: Uint8Array, headers: Record<string, string> = {}): Respons
   return new Response(bytes, { status: 200, headers: { 'content-type': 'image/jpeg', ...headers } })
 }
 
-function previewer(fetch: FetchLike, devOrigin: string | null = null, log?: (line: string) => void) {
+function previewer(
+  fetch: FetchLike,
+  devOrigin: string | null = null,
+  log?: (line: string) => void
+) {
   return createImagePreviewer({ fetch, devOrigin, log })
 }
 
@@ -42,7 +46,9 @@ describe('image preview allowlist', () => {
 
   it('loads a TCGdex image', async () => {
     const preview = previewer(async () => image(new Uint8Array([9])))
-    await expect(preview.fetchPreview(TCGDEX_IMAGE, signal())).resolves.toMatchObject({ contentType: 'image/jpeg' })
+    await expect(preview.fetchPreview(TCGDEX_IMAGE, signal())).resolves.toMatchObject({
+      contentType: 'image/jpeg'
+    })
   })
 
   it('refuses any other host without making a request', async () => {
@@ -58,20 +64,28 @@ describe('image preview allowlist', () => {
 
   it('refuses plain http for an allowed host', async () => {
     const error = await failureOf(
-      previewer(async () => image(new Uint8Array([1]))).fetchPreview('http://cards.scryfall.io/a.jpg', signal())
+      previewer(async () => image(new Uint8Array([1]))).fetchPreview(
+        'http://cards.scryfall.io/a.jpg',
+        signal()
+      )
     )
     expect(error.code).toBe('validation')
   })
 
   it('refuses a host that only ends with an allowed name', async () => {
     const error = await failureOf(
-      previewer(async () => image(new Uint8Array([1]))).fetchPreview('https://cards.scryfall.io.evil.test/a.jpg', signal())
+      previewer(async () => image(new Uint8Array([1]))).fetchPreview(
+        'https://cards.scryfall.io.evil.test/a.jpg',
+        signal()
+      )
     )
     expect(error.code).toBe('validation')
   })
 
   it('refuses a value that is not a URL', async () => {
-    const error = await failureOf(previewer(async () => image(new Uint8Array([1]))).fetchPreview('not a url', signal()))
+    const error = await failureOf(
+      previewer(async () => image(new Uint8Array([1]))).fetchPreview('not a url', signal())
+    )
     expect(error.code).toBe('validation')
   })
 
@@ -83,7 +97,9 @@ describe('image preview allowlist', () => {
     }, 'http://127.0.0.1:4010')
     await preview.fetchPreview('http://127.0.0.1:4010/images/bolt.jpg', signal())
     expect(calls).toEqual(['http://127.0.0.1:4010/images/bolt.jpg'])
-    await expect(preview.fetchPreview('http://127.0.0.1:4011/images/bolt.jpg', signal())).rejects.toBeInstanceOf(AppError)
+    await expect(
+      preview.fetchPreview('http://127.0.0.1:4011/images/bolt.jpg', signal())
+    ).rejects.toBeInstanceOf(AppError)
   })
 
   it('asks fetch to refuse redirects so the host check cannot be bypassed', async () => {
@@ -99,27 +115,28 @@ describe('image preview allowlist', () => {
 describe('image preview responses', () => {
   it('rejects a non-image body as invalid_response', async () => {
     const error = await failureOf(
-      previewer(async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } })).fetchPreview(
-        SCRYFALL_IMAGE,
-        signal()
-      )
+      previewer(
+        async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } })
+      ).fetchPreview(SCRYFALL_IMAGE, signal())
     )
     expect(error.code).toBe('invalid_response')
   })
 
   it('rejects an error status as unavailable', async () => {
     const error = await failureOf(
-      previewer(async () => new Response('nope', { status: 404 })).fetchPreview(SCRYFALL_IMAGE, signal())
+      previewer(async () => new Response('nope', { status: 404 })).fetchPreview(
+        SCRYFALL_IMAGE,
+        signal()
+      )
     )
     expect(error.code).toBe('unavailable')
   })
 
   it('rejects an image declared larger than the cap before reading it', async () => {
     const error = await failureOf(
-      previewer(async () => image(new Uint8Array([1]), { 'content-length': String(MAX_BYTES + 1) })).fetchPreview(
-        SCRYFALL_IMAGE,
-        signal()
-      )
+      previewer(async () =>
+        image(new Uint8Array([1]), { 'content-length': String(MAX_BYTES + 1) })
+      ).fetchPreview(SCRYFALL_IMAGE, signal())
     )
     expect(error.code).toBe('invalid_response')
   })
@@ -135,10 +152,9 @@ describe('image preview responses', () => {
       }
     })
     const error = await failureOf(
-      previewer(async () => new Response(body, { headers: { 'content-type': 'image/png' } })).fetchPreview(
-        SCRYFALL_IMAGE,
-        signal()
-      )
+      previewer(
+        async () => new Response(body, { headers: { 'content-type': 'image/png' } })
+      ).fetchPreview(SCRYFALL_IMAGE, signal())
     )
     expect(error.code).toBe('invalid_response')
     expect(pulls).toBeLessThan(5)
@@ -147,9 +163,13 @@ describe('image preview responses', () => {
   it('reports a network failure as unavailable and logs only a category', async () => {
     const lines: string[] = []
     const error = await failureOf(
-      previewer(async () => {
-        throw new TypeError('fetch failed for https://cards.scryfall.io/secret')
-      }, null, (line) => lines.push(line)).fetchPreview(SCRYFALL_IMAGE, signal())
+      previewer(
+        async () => {
+          throw new TypeError('fetch failed for https://cards.scryfall.io/secret')
+        },
+        null,
+        (line) => lines.push(line)
+      ).fetchPreview(SCRYFALL_IMAGE, signal())
     )
     expect(error.code).toBe('unavailable')
     expect(lines).toEqual(['[catalog-image] category=unavailable'])

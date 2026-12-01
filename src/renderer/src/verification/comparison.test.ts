@@ -44,11 +44,18 @@ describe('compareWithCandidate', () => {
 
   it('marks a different name as different and shows both values', () => {
     const row = compareWithCandidate(identified, official).find((r) => r.key === 'name')
-    expect(row).toMatchObject({ status: 'different', identified: 'Rayo', official: 'Lightning Bolt' })
+    expect(row).toMatchObject({
+      status: 'different',
+      identified: 'Rayo',
+      official: 'Lightning Bolt'
+    })
   })
 
   it('marks a blank side as missing rather than different', () => {
-    const rows = compareWithCandidate({ ...identified, rarity: '  ' }, { ...official, rarity: null })
+    const rows = compareWithCandidate(
+      { ...identified, rarity: '  ' },
+      { ...official, rarity: null }
+    )
     expect(statusOf(rows, 'rarity')).toBe('missing')
     expect(statusOf(rows, 'name_en')).toBe('equal')
     const nameEn = compareWithCandidate({ ...identified, name_en: '' }, official)
@@ -56,6 +63,8 @@ describe('compareWithCandidate', () => {
   })
 
   it('treats a different number as different', () => {
-    expect(statusOf(compareWithCandidate({ ...identified, number: '162' }, official), 'number')).toBe('different')
+    expect(
+      statusOf(compareWithCandidate({ ...identified, number: '162' }, official), 'number')
+    ).toBe('different')
   })
 })

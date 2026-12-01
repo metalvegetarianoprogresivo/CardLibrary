@@ -5,8 +5,7 @@ import { formatPrice, priceAge } from './format'
 export const VERIFICATION_DISABLED_TEXT =
   'La verificación está desactivada. Actívala en Ajustes para consultar el catálogo.'
 
-export const NO_CATALOG_TEXT =
-  'La verificación está disponible para cartas de Magic y Pokémon.'
+export const NO_CATALOG_TEXT = 'La verificación está disponible para cartas de Magic y Pokémon.'
 
 export const DISCLOSURE_TEXT =
   'Se consultan Scryfall (Magic) y TCGdex (Pokémon). Solo se envían el nombre, la edición, el número y el idioma de la carta; nunca la foto ni tus datos de inventario.'
@@ -15,8 +14,7 @@ export const PRICE_DISCLAIMER = 'Precio de referencia, no una valoración.'
 
 const NOTE_TEXT: Record<VerificationNote, string> = {
   language_fallback: 'El catálogo no ofrece el idioma de la carta: se usó la versión en inglés.',
-  language_not_found:
-    'No existe esta carta en el idioma de la carta: se usó la versión en inglés.',
+  language_not_found: 'No existe esta carta en el idioma de la carta: se usó la versión en inglés.',
   cache_recent: 'Los datos son recientes y vienen de la caché local.'
 }
 

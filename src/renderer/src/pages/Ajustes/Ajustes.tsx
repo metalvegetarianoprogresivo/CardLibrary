@@ -144,10 +144,7 @@ function VerificationSection({
         Verificar cartas automáticamente
       </label>
 
-      <form
-        className={styles.form}
-        onSubmit={(event) => event.preventDefault()}
-      >
+      <form className={styles.form} onSubmit={(event) => event.preventDefault()}>
         <label className={styles.label} htmlFor="verification-currency">
           Moneda de los precios
         </label>

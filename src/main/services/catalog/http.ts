@@ -84,7 +84,10 @@ export function createCatalogHttp(options: CatalogHttpOptions): CatalogHttp {
   let lastStart = Number.NEGATIVE_INFINITY
   let pausedUntil = 0
 
-  function failure(reason: VerificationReason, details?: { status?: number; retryAfterSeconds?: number }) {
+  function failure(
+    reason: VerificationReason,
+    details?: { status?: number; retryAfterSeconds?: number }
+  ) {
     log(
       `[catalog] service=${service} category=${reason}${details?.status === undefined ? '' : ` status=${details.status}`}`
     )

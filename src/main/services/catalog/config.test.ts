@@ -30,7 +30,10 @@ describe('resolveCatalogConfig', () => {
     const config = resolveCatalogConfig({
       ...base,
       isPackaged: true,
-      env: { SCRYFALL_BASE_URL: 'http://127.0.0.1:4010/scryfall', TCGDEX_BASE_URL: 'http://127.0.0.1:4010/tcgdex' }
+      env: {
+        SCRYFALL_BASE_URL: 'http://127.0.0.1:4010/scryfall',
+        TCGDEX_BASE_URL: 'http://127.0.0.1:4010/tcgdex'
+      }
     })
     expect(config.scryfallBaseUrl).toBe(OFFICIAL_CATALOG_URLS.scryfall)
     expect(config.tcgdexBaseUrl).toBe(OFFICIAL_CATALOG_URLS.tcgdex)
@@ -48,7 +51,10 @@ describe('resolveCatalogConfig', () => {
   })
 
   it('falls back to the official address for a blank or malformed value', () => {
-    const config = resolveCatalogConfig({ ...base, env: { SCRYFALL_BASE_URL: '   ', TCGDEX_BASE_URL: 'not a url' } })
+    const config = resolveCatalogConfig({
+      ...base,
+      env: { SCRYFALL_BASE_URL: '   ', TCGDEX_BASE_URL: 'not a url' }
+    })
     expect(config.scryfallBaseUrl).toBe(OFFICIAL_CATALOG_URLS.scryfall)
     expect(config.tcgdexBaseUrl).toBe(OFFICIAL_CATALOG_URLS.tcgdex)
   })

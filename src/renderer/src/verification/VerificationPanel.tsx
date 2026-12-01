@@ -93,7 +93,9 @@ export function VerificationPanel(props: VerificationPanelProps) {
       {state.step === 'failed' ? (
         <Notice tone="error" title="No se pudo verificar">
           <p className={styles.text}>{state.failure}</p>
-          <p className={styles.text}>El formulario sigue disponible; puedes guardar sin verificar.</p>
+          <p className={styles.text}>
+            El formulario sigue disponible; puedes guardar sin verificar.
+          </p>
           <Button variant="secondary" onClick={props.onRetry}>
             Reintentar
           </Button>
@@ -118,7 +120,8 @@ function ResultView(props: VerificationPanelProps & { result: VerificationResult
     <div className={styles.result}>
       {state.step === 'outdated' ? (
         <Notice tone="warning">
-          Editaste la carta después de verificarla. Verifica de nuevo para actualizar la comparación.
+          Editaste la carta después de verificarla. Verifica de nuevo para actualizar la
+          comparación.
         </Notice>
       ) : null}
 
@@ -230,9 +233,15 @@ function CandidateDetail({
   return (
     <div className={styles.detail}>
       <div className={styles.images}>
-        {capturedUrl ? <img src={capturedUrl} alt="Foto capturada" className={styles.image} /> : null}
+        {capturedUrl ? (
+          <img src={capturedUrl} alt="Foto capturada" className={styles.image} />
+        ) : null}
         {official ? (
-          <img src={official} alt={`Imagen oficial de ${candidate.name}`} className={styles.image} />
+          <img
+            src={official}
+            alt={`Imagen oficial de ${candidate.name}`}
+            className={styles.image}
+          />
         ) : (
           <p className={styles.hint}>Sin imagen oficial disponible.</p>
         )}

@@ -1,9 +1,21 @@
 import { z } from 'zod'
-import { MAX_CANDIDATES, normalizeName, normalizeNumber, normalizeSetCode } from '../../../shared/catalog'
+import {
+  MAX_CANDIDATES,
+  normalizeName,
+  normalizeNumber,
+  normalizeSetCode
+} from '../../../shared/catalog'
 import type { Finish } from '../../../shared/schemas'
 import type { CatalogClient, CatalogClientReply } from './cache'
 import { CatalogError } from './http'
-import type { CatalogCard, CatalogPort, Lookup, LookupContext, LookupQuery, PriceEntry } from './types'
+import type {
+  CatalogCard,
+  CatalogPort,
+  Lookup,
+  LookupContext,
+  LookupQuery,
+  PriceEntry
+} from './types'
 
 const SOURCE = 'tcgdex'
 const SET_LOOKUP_LIMIT = MAX_CANDIDATES
@@ -33,7 +45,11 @@ const CardSchema = z.object({
   rarity: z.string().nullish(),
   set: z.object({ id: z.string().min(1), name: z.string().nullish() }).nullish(),
   variants: z
-    .object({ normal: z.boolean().nullish(), reverse: z.boolean().nullish(), holo: z.boolean().nullish() })
+    .object({
+      normal: z.boolean().nullish(),
+      reverse: z.boolean().nullish(),
+      holo: z.boolean().nullish()
+    })
     .nullish(),
   pricing: z
     .object({
@@ -133,7 +149,11 @@ export function createTcgdexPort(args: { client: CatalogClient }): CatalogPort {
     }
   }
 
-  async function fetchCard(ctx: LookupContext, lang: string, id: string): Promise<TcgdexCard | null> {
+  async function fetchCard(
+    ctx: LookupContext,
+    lang: string,
+    id: string
+  ): Promise<TcgdexCard | null> {
     const reply = await request(ctx, lang, `/cards/${encodeURIComponent(id)}`, {}, 'card')
     if (!reply.found) return null
     const parsed = CardSchema.safeParse(reply.data)
@@ -220,7 +240,8 @@ export function createTcgdexPort(args: { client: CatalogClient }): CatalogPort {
     },
 
     async byPrint(query, ctx) {
-      if (!query.setCode || !query.number) return { cards: [], englishFallback: false, fuzzy: false }
+      if (!query.setCode || !query.number)
+        return { cards: [], englishFallback: false, fuzzy: false }
       return lookupByName(ctx, query)
     },
 
@@ -260,7 +281,10 @@ function imageUrl(base: string | null | undefined): string | null {
   return /\.(webp|png|jpg)$/i.test(base) ? base : `${base}/high.webp`
 }
 
-function priceEntry(value: number | null | undefined, updated: string | null | undefined): PriceEntry {
+function priceEntry(
+  value: number | null | undefined,
+  updated: string | null | undefined
+): PriceEntry {
   return { value: value ?? null, updatedAt: updated ?? null }
 }
 

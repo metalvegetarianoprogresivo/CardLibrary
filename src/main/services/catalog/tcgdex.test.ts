@@ -113,7 +113,12 @@ function harness() {
     clock,
     userAgent: 'CardInventory/test'
   })
-  const client = createCatalogClient({ service: 'tcgdex', http, cache: createCatalogCache(db), now: clock.now })
+  const client = createCatalogClient({
+    service: 'tcgdex',
+    http,
+    cache: createCatalogCache(db),
+    now: clock.now
+  })
   return { port: createTcgdexPort({ client }), requests: recorder.requests }
 }
 
@@ -146,7 +151,10 @@ describe('TCGdex adapter', () => {
       finishes: ['Normal', 'Reverse holo'],
       imageUrl: 'https://assets.tcgdex.net/en/swsh/swsh3/136/high.webp'
     })
-    expect(card!.prices.USD.normal).toMatchObject({ value: 0.25, updatedAt: '2026-11-26T00:00:00Z' })
+    expect(card!.prices.USD.normal).toMatchObject({
+      value: 0.25,
+      updatedAt: '2026-11-26T00:00:00Z'
+    })
     expect(card!.prices.USD.reverse).toMatchObject({ value: 0.5 })
     expect(card!.prices.USD.holo).toMatchObject({ value: null })
     expect(card!.prices.EUR.normal).toMatchObject({ value: 0.2, updatedAt: '2026-11-25T00:00:00Z' })
@@ -205,7 +213,12 @@ describe('TCGdex adapter', () => {
       clock,
       userAgent: 'CardInventory/test'
     })
-    const client = createCatalogClient({ service: 'tcgdex', http, cache: createCatalogCache(db), now: clock.now })
+    const client = createCatalogClient({
+      service: 'tcgdex',
+      http,
+      cache: createCatalogCache(db),
+      now: clock.now
+    })
     const port = createTcgdexPort({ client })
     await expect(port.byName(query(), ctx())).rejects.toMatchObject({ reason: 'invalid_response' })
   })

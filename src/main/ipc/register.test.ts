@@ -122,7 +122,10 @@ describe('registerIpcHandlers', () => {
     [CHANNELS.settings.setVerification, { currency: 'MXN' }],
     [CHANNELS.settings.setVerification, { enabled: true, baseUrl: 'https://evil.example' }],
     [CHANNELS.catalog.verify, { requestId: 'nope', game: 'mtg', name: 'x' }],
-    [CHANNELS.catalog.verify, { requestId: REQUEST_UUID, game: 'mtg', name: 'x', url: 'https://x' }],
+    [
+      CHANNELS.catalog.verify,
+      { requestId: REQUEST_UUID, game: 'mtg', name: 'x', url: 'https://x' }
+    ],
     [CHANNELS.catalog.verifySaved, { requestId: REQUEST_UUID, id: 'x' }],
     [CHANNELS.catalog.cancel, { requestId: 'nope' }],
     [CHANNELS.catalog.previewImage, { requestId: REQUEST_UUID, url: 42 }]
