@@ -54,6 +54,11 @@ export function createApi(invoke: Invoke): WindowApi {
     },
     camera: {
       ensureAccess: call(CHANNELS.camera.ensureAccess)
+    },
+    backup: {
+      exportCsv: call(CHANNELS.backup.exportCsv),
+      exportJson: call(CHANNELS.backup.exportJson),
+      importJson: call(CHANNELS.backup.importJson)
     }
   }
 }

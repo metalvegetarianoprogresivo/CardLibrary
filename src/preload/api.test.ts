@@ -6,6 +6,7 @@ describe('createApi', () => {
   it('exposes only typed domain groups with named functions', () => {
     const api = createApi(vi.fn())
     expect(Object.keys(api).sort()).toEqual([
+      'backup',
       'camera',
       'cards',
       'catalog',
@@ -57,7 +58,10 @@ describe('createApi', () => {
       api.scan.identify,
       api.scan.cancel,
       api.scan.save,
-      api.camera.ensureAccess
+      api.camera.ensureAccess,
+      api.backup.exportCsv,
+      api.backup.exportJson,
+      api.backup.importJson
     ]
     for (const fn of calls) (fn as (payload?: unknown) => unknown)({})
 

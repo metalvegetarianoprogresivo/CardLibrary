@@ -16,6 +16,11 @@ import type {
   VerifyInput,
   VerifySavedInput
 } from './catalog'
+import {
+  BackupExportInputSchema,
+  BackupImportInputSchema
+} from './backup'
+import type { BackupExportResult, BackupImportResult } from './backup'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
@@ -82,7 +87,10 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.scan.identify]: IdentifyRequestSchema,
   [CHANNELS.scan.cancel]: ScanCancelRequestSchema,
   [CHANNELS.scan.save]: ScanSaveRequestSchema,
-  [CHANNELS.camera.ensureAccess]: noPayload
+  [CHANNELS.camera.ensureAccess]: noPayload,
+  [CHANNELS.backup.exportCsv]: BackupExportInputSchema,
+  [CHANNELS.backup.exportJson]: BackupExportInputSchema,
+  [CHANNELS.backup.importJson]: BackupImportInputSchema
 } as const
 
 /** Single source of truth for what each channel accepts and returns. */
@@ -136,6 +144,18 @@ export interface ApiContract {
   [CHANNELS.scan.cancel]: { request: { requestId: string }; response: null }
   [CHANNELS.scan.save]: { request: ScanSaveRequest; response: ScanSaveResult }
   [CHANNELS.camera.ensureAccess]: { request: undefined; response: CameraAccessResult }
+  [CHANNELS.backup.exportCsv]: {
+    request: z.input<typeof BackupExportInputSchema> | undefined
+    response: BackupExportResult
+  }
+  [CHANNELS.backup.exportJson]: {
+    request: z.input<typeof BackupExportInputSchema> | undefined
+    response: BackupExportResult
+  }
+  [CHANNELS.backup.importJson]: {
+    request: z.input<typeof BackupImportInputSchema>
+    response: BackupImportResult
+  }
 }
 
 export type ApiFn<C extends keyof ApiContract> = undefined extends ApiContract[C]['request']
@@ -183,5 +203,10 @@ export interface WindowApi {
   }
   camera: {
     ensureAccess: ApiFn<typeof CHANNELS.camera.ensureAccess>
+  }
+  backup: {
+    exportCsv: ApiFn<typeof CHANNELS.backup.exportCsv>
+    exportJson: ApiFn<typeof CHANNELS.backup.exportJson>
+    importJson: ApiFn<typeof CHANNELS.backup.importJson>
   }
 }
