@@ -24,7 +24,9 @@
     "test": "vitest run",
     "pretest": "node scripts/ensure-native.mjs",
     "preseed": "node scripts/ensure-native.mjs",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "precatalog:smoke": "node scripts/ensure-native.mjs",
+    "catalog:smoke": "tsx scripts/catalog-smoke.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
