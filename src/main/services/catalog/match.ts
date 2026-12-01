@@ -14,6 +14,7 @@ import type {
   VerificationStatus
 } from '../../../shared/catalog'
 import type { Currency } from '../../../shared/schemas'
+import { reasonMessage } from './messages'
 import { finishOffered, pickPrice } from './price'
 import type { CatalogCard, Identified, Lookup } from './types'
 
@@ -58,8 +59,7 @@ export function compareCard(identified: Identified, card: CatalogCard): Comparis
     .map((value) => normalizeName(value))
     .filter((value) => value !== '')
   const nameOk =
-    identifiedNames.length === 0 ||
-    identifiedNames.some((name) => cardNames.includes(name))
+    identifiedNames.length === 0 || identifiedNames.some((name) => cardNames.includes(name))
   if (!nameOk) differences.push('name')
 
   if (identified.finish && !finishOffered(identified.game, identified.finish, card.finishes)) {
@@ -80,10 +80,7 @@ export function compareCard(identified: Identified, card: CatalogCard): Comparis
  * Best first: set and number both consistent, then number, then exact name, then newest print.
  * Ties are broken by identifier so the order is stable across runs.
  */
-export function rankCards(
-  identified: Identified,
-  cards: readonly CatalogCard[]
-): CatalogCard[] {
+export function rankCards(identified: Identified, cards: readonly CatalogCard[]): CatalogCard[] {
   const keyed = cards.map((card) => {
     const comparison = compareCard(identified, card)
     return { card, comparison }
@@ -137,7 +134,10 @@ export interface Classified {
  * and it is consistent on set, number and name. Several prints, or a single print that differs,
  * is `ambiguous`; nothing is ever applied automatically, so the user always confirms.
  */
-export function classify(identified: Identified, lookup: Pick<Lookup, 'cards' | 'fuzzy'>): Classified {
+export function classify(
+  identified: Identified,
+  lookup: Pick<Lookup, 'cards' | 'fuzzy'>
+): Classified {
   const { cards } = lookup
   if (cards.length === 0) return { status: 'unverified', reason: 'not_found', candidates: [] }
   const ranked = rankCards(identified, cards).slice(0, MAX_CANDIDATES)
@@ -166,7 +166,7 @@ export function buildResult(args: {
   return {
     status: classified.status,
     reason: classified.reason,
-    message: null,
+    message: classified.reason ? reasonMessage(classified.reason, source) : null,
     source,
     candidates: classified.candidates.map((card) => toCandidate(identified, card, currency)),
     notes: [...notes]
