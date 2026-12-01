@@ -36,6 +36,11 @@ export const CHANNELS = {
   },
   camera: {
     ensureAccess: 'camera:ensure-access'
+  },
+  backup: {
+    exportCsv: 'backup:export-csv',
+    exportJson: 'backup:export-json',
+    importJson: 'backup:import-json'
   }
 } as const
 

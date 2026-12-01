@@ -3,9 +3,9 @@
 Aplicación de escritorio multiplataforma (macOS, Windows y Linux) para llevar el inventario de cartas de
 Magic: The Gathering y Pokémon TCG. Incluye ventana segura, base de datos SQLite con búsqueda de texto
 completo, carpetas, colección, ajustes con las claves de API cifradas, captura con cámara e **identificación de
-cartas con visión** (Anthropic u OpenAI, a elección) y **verificación contra Scryfall (Magic) y TCGdex
-(Pokémon)** con precio de referencia. La interfaz de carpetas, el respaldo y la firma llegan en cambios
-posteriores.
+cartas con visión** (Anthropic u OpenAI, a elección), **verificación contra Scryfall (Magic) y TCGdex
+(Pokémon)** con precio de referencia, y **respaldo** (exportación CSV/JSON e importación JSON nativa). La
+interfaz de carpetas y la firma llegan en cambios posteriores.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
 
@@ -227,10 +227,25 @@ inexistente) con las mismas cabeceras, espaciado y validación de la app, en una
 con código 1 y lista las diferencias si alguna API dejó de responder como esperan los adaptadores. No forma parte
 de `npm test` y necesita internet.
 
+## Respaldo
+
+En **Respaldo** puedes:
+
+- **Exportar CSV** — una fila por carta (con ruta de carpeta `Padre/Hija`). Pensado para hojas de cálculo; no se
+  usa para restaurar.
+- **Exportar JSON** — respaldo nativo (`format: card-inventory-backup`, `version: 1`) con carpetas y cartas. El
+  diálogo sugiere un nombre como `card-inventory-YYYYMMDD.json`.
+- **Importar JSON** — solo el formato nativo de esta app. Modo **Combinar** (por defecto): crea carpetas que
+  falten y suma cantidades en cartas idénticas. Modo **Reemplazar**: pide confirmación, borra carpetas y cartas
+  actuales e importa el archivo en una sola transacción.
+
+No se incluyen fotos locales (`userData/images`), claves de API, `settings.json` ni la caché de catálogo. Los
+diálogos de archivo y toda la lectura/escritura ocurren en el proceso principal.
+
 ## Estructura
 
 ```
-src/main       proceso principal: ventana, seguridad, SQLite, IPC, ajustes, identificación (proveedores) y verificación (catálogos)
+src/main       proceso principal: ventana, seguridad, SQLite, IPC, ajustes, identificación, verificación y respaldo
 src/preload    puente tipado: expone solo window.api mediante contextBridge
 src/renderer   interfaz React (CSS Modules); sin acceso a Node ni a Electron
 src/shared     contrato IPC (canales, schemas zod, Result<T>) compartido por los tres
