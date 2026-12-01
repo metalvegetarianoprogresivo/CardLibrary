@@ -3,8 +3,9 @@
 Aplicación de escritorio multiplataforma (macOS, Windows y Linux) para llevar el inventario de cartas de
 Magic: The Gathering y Pokémon TCG. Incluye ventana segura, base de datos SQLite con búsqueda de texto
 completo, carpetas, colección, ajustes con las claves de API cifradas, captura con cámara e **identificación de
-cartas con visión** (Anthropic u OpenAI, a elección). La verificación contra Scryfall / Pokémon TCG, la interfaz
-de carpetas, el respaldo y la firma llegan en cambios posteriores.
+cartas con visión** (Anthropic u OpenAI, a elección) y **verificación contra Scryfall (Magic) y TCGdex
+(Pokémon)** con precio de referencia. La interfaz de carpetas, el respaldo y la firma llegan en cambios
+posteriores.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
 
@@ -33,17 +34,18 @@ automáticamente (`scripts/ensure-electron.mjs`), así que el primer arranque ta
 
 ## Comandos
 
-| Comando                                        | Qué hace                                                                    |
-| ---------------------------------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`                                  | Arranca la app en modo desarrollo con recarga en caliente.                  |
-| `npm run build`                                | Verifica tipos y compila main, preload y renderer a `out/`.                 |
-| `npm run preview`                              | Ejecuta la app compilada (`out/`) sin empaquetar.                           |
-| `npm run dist:mac` / `dist:win` / `dist:linux` | Compila y genera instaladores en `release/` (dmg, NSIS, AppImage).          |
-| `npm run lint`                                 | ESLint (incluye la regla que impide importar Node/Electron en el renderer). |
-| `npm run typecheck`                            | `tsc --noEmit` de los proyectos node y web, ambos en modo `strict`.         |
-| `npm test`                                     | Pruebas con Vitest (BD en memoria, sin Electron).                           |
-| `npm run seed`                                 | Inserta carpetas y cartas de ejemplo en la base de datos de desarrollo.     |
-| `npm run format` / `npm run format:check`      | Prettier.                                                                   |
+| Comando                                        | Qué hace                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                                  | Arranca la app en modo desarrollo con recarga en caliente.                   |
+| `npm run build`                                | Verifica tipos y compila main, preload y renderer a `out/`.                  |
+| `npm run preview`                              | Ejecuta la app compilada (`out/`) sin empaquetar.                            |
+| `npm run dist:mac` / `dist:win` / `dist:linux` | Compila y genera instaladores en `release/` (dmg, NSIS, AppImage).           |
+| `npm run lint`                                 | ESLint (incluye la regla que impide importar Node/Electron en el renderer).  |
+| `npm run typecheck`                            | `tsc --noEmit` de los proyectos node y web, ambos en modo `strict`.          |
+| `npm test`                                     | Pruebas con Vitest (BD en memoria, sin Electron).                            |
+| `npm run seed`                                 | Inserta carpetas y cartas de ejemplo en la base de datos de desarrollo.      |
+| `npm run catalog:smoke`                        | Opcional: consultas reales a Scryfall y TCGdex para detectar cambios de API. |
+| `npm run format` / `npm run format:check`      | Prettier.                                                                    |
 
 Los instaladores sin firmar se generan con `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac`. La firma y la
 notarización quedan para el cambio `packaging-and-signing`. Cada `dist:*` debe ejecutarse en su propio sistema
@@ -146,14 +148,93 @@ En Ajustes guarda cualquier texto como clave. El escenario cambia en caliente co
 `scripts/cdp-eval.mjs` ejecuta JavaScript en la ventana abierta con `--remote-debugging-port` (por ejemplo
 `node scripts/cdp-eval.mjs "await q.click('Escanear')"`) para recorrer el flujo sin una herramienta externa.
 
+## Verificación de cartas
+
+Tras identificar una carta de **Magic** o **Pokémon** (o al rellenarla a mano), el panel de verificación de
+**Escanear** la compara con el catálogo oficial: Scryfall para Magic y TCGdex para Pokémon. No hace falta ninguna
+clave. El resultado puede ser:
+
+- **Verificada:** exactamente una impresión del catálogo coincide en edición, número y nombre.
+- **Ambigua:** hay varias impresiones posibles, o una sola pero con diferencias; eliges una y ves la tabla de
+  diferencias y la imagen oficial junto a tu foto.
+- **No verificada:** no se encontró, el juego no tiene catálogo, la verificación está desactivada o el servicio
+  falló (sin conexión, tiempo agotado, límite de uso, caído o respuesta ilegible). Siempre se explica en español.
+
+Nada cambia hasta que pulsas **Aplicar**: solo se rellenan nombre, nombre en inglés, edición, código, número y
+rareza, y se guardan el identificador del catálogo, la imagen oficial y el precio. Tus datos (cantidad,
+condición, carpeta, posición, notas, idioma, acabado y foto) no se tocan. **Ignorar** descarta el candidato.
+Guardar nunca espera a la verificación: si sigue en curso se cancela. En **Colección**, **Verificar** vuelve a
+consultar una carta guardada (por su identificador si lo tiene) y **Aplicar a la carta** actualiza sus datos y su
+precio; si el catálogo no devuelve precio, se conserva el anterior.
+
+**Precio de referencia.** Es una referencia, no una valoración, y no se convierte entre monedas: la moneda (USD o
+EUR) se elige en **Ajustes › Verificación de cartas**. El precio depende del acabado de la carta:
+
+| Juego   | USD                                                                        | EUR                                                              |
+| ------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Magic   | `usd` (Normal), `usd_foil` (Foil), `usd_etched` (Otro)                     | `eur`, `eur_foil`, `eur_etched`                                  |
+| Pokémon | TCGplayer `marketPrice`: normal, holofoil o reverse-holofoil según acabado | Cardmarket `trend` (Normal) o `trend-holo` (Holo y Reverse holo) |
+
+En Pokémon, Foil se trata como Holo. Si la impresión no existe en ese acabado se indica ("acabado no ofrecido")
+y si el catálogo no trae precio se muestra "sin precio"; nunca se usa el precio de otra moneda. Cada precio
+muestra su fuente, moneda y antigüedad.
+
+**Fuentes y condiciones de uso.**
+
+- [Scryfall](https://scryfall.com/docs/api) exige un `User-Agent` descriptivo y `Accept` en cada solicitud, pide
+  no superar unas 10 solicitudes por segundo y responde `429` si se abusa. La app envía
+  `CardInventory/<versión> (+personal inventory app)`, usa una cola por servicio con 500 ms entre búsquedas y
+  100 ms entre el resto, y tras un `429` pausa el servicio el tiempo de `Retry-After` (30 s por defecto).
+- [TCGdex](https://tcgdex.dev/) es una API abierta y gratuita sin clave; se usa con la misma cola y cortesía.
+- Las respuestas se guardan en SQLite (`catalog_cache`): cartas 24 h, ediciones 7 días y "no encontrado" 1 h;
+  las entradas de más de 30 días se eliminan al arrancar. Los errores y los `429` nunca se guardan.
+
+**Por qué TCGdex y no la Pokémon TCG API.** La Pokémon TCG API está obsoleta y dejará de funcionar el
+2027-03-01, así que no tiene sentido construir sobre ella. TCGdex no necesita clave, ofrece búsqueda por nombre y
+número con ediciones y trae precios de TCGplayer y Cardmarket.
+
+**Privacidad.** Solo se envían a Scryfall o TCGdex el nombre, la edición, el número y el idioma de la carta;
+nunca la foto ni datos de tu inventario. Todas las consultas salen del proceso principal; el renderer no tiene
+red (CSP `connect-src 'self'`) y solo muestra imágenes oficiales descargadas por el proceso principal (solo
+HTTPS, solo `cards.scryfall.io` y `assets.tcgdex.net`, 2 MB como máximo, sin guardarlas en disco). Los registros
+no contienen respuestas ni datos de tus cartas.
+
+### Probar sin red: servidor falso del catálogo
+
+`scripts/fake-catalog-server.mjs` imita Scryfall y TCGdex con imágenes de prueba y no usa la red. En desarrollo
+la app respeta `SCRYFALL_BASE_URL` (sin barra final) y `TCGDEX_BASE_URL` (con `/v2`); empaquetada las ignora y
+usa siempre las direcciones oficiales. Se puede combinar con el servidor falso de visión:
+
+```bash
+FAKE_VISION_PORT=8787 node scripts/fake-vision-server.mjs &
+FAKE_CATALOG_PORT=8788 node scripts/fake-catalog-server.mjs &
+ANTHROPIC_BASE_URL=http://127.0.0.1:8787 OPENAI_BASE_URL=http://127.0.0.1:8787/v1 \
+  SCRYFALL_BASE_URL=http://127.0.0.1:8788 TCGDEX_BASE_URL=http://127.0.0.1:8788/v2 \
+  CARD_INVENTORY_DATA_DIR=/tmp/ci-fake npm run dev -- -- --use-fake-device-for-media-stream \
+  --use-fake-ui-for-media-stream --remote-debugging-port=9333
+```
+
+El escenario se elige con `FAKE_CATALOG_SCENARIO` o en caliente con
+`curl -XPOST localhost:8788/__scenario -d '{"scenario":"429"}'`: `verified`, `ambiguous`, `not-found`,
+`foil-only`, `no-price`, `429` (con `Retry-After: 30`), `503`, `slow` (`FAKE_CATALOG_DELAY_MS`, 15 s por defecto) y
+`html`. `GET /__requests` muestra hora, ruta, `User-Agent` y `Accept` de cada solicitud recibida. El servidor
+vive en `scripts/` y **no** se incluye en el paquete instalable.
+
+### Comprobar las APIs reales
+
+`npm run catalog:smoke` hace unas pocas consultas reales (Magic exacta y por nombre, Pokémon y una carta
+inexistente) con las mismas cabeceras, espaciado y validación de la app, en una base de datos en memoria. Termina
+con código 1 y lista las diferencias si alguna API dejó de responder como esperan los adaptadores. No forma parte
+de `npm test` y necesita internet.
+
 ## Estructura
 
 ```
-src/main       proceso principal: ventana, seguridad, SQLite, IPC, ajustes, identificación (proveedores)
+src/main       proceso principal: ventana, seguridad, SQLite, IPC, ajustes, identificación (proveedores) y verificación (catálogos)
 src/preload    puente tipado: expone solo window.api mediante contextBridge
 src/renderer   interfaz React (CSS Modules); sin acceso a Node ni a Electron
 src/shared     contrato IPC (canales, schemas zod, Result<T>) compartido por los tres
-scripts        seed, servidor falso de visión y utilidades de desarrollo (fuera del paquete)
+scripts        seed, servidores falsos de visión y catálogo, prueba de humo del catálogo y utilidades (fuera del paquete)
 openspec       especificaciones y cambios
 ```
 
