@@ -5,8 +5,9 @@ Magic: The Gathering y Pokémon TCG. Incluye ventana segura, base de datos SQLit
 completo, carpetas, colección, ajustes con las claves de API cifradas, captura con cámara e **identificación de
 cartas con visión** (Anthropic u OpenAI, a elección), **verificación contra Scryfall (Magic) y TCGdex
 (Pokémon)** con precio de referencia, **Carpetas** (árbol jerárquico) con filtro y movimiento masivo en
-**Colección**, y **respaldo** (exportación CSV/JSON e importación JSON nativa). La firma llega en un cambio
-posterior.
+**Colección**, y **respaldo** (exportación CSV/JSON e importación JSON nativa). El empaquetado local sin
+firmar (dmg / NSIS / AppImage) ya está soportado; la firma, la notarización y el CI con secretos quedan
+aplazados.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
 
@@ -48,9 +49,32 @@ automáticamente (`scripts/ensure-electron.mjs`), así que el primer arranque ta
 | `npm run catalog:smoke`                        | Opcional: consultas reales a Scryfall y TCGdex para detectar cambios de API. |
 | `npm run format` / `npm run format:check`      | Prettier.                                                                    |
 
-Los instaladores sin firmar se generan con `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac`. La firma y la
-notarización quedan para el cambio `packaging-and-signing`. Cada `dist:*` debe ejecutarse en su propio sistema
-operativo (el AppImage, en Linux).
+## Empaquetado local (sin firmar)
+
+Cada `dist:*` debe ejecutarse en su propio sistema operativo. Los artefactos salen en `release/`.
+
+| Comando | Host | Artefacto |
+| ------- | ---- | --------- |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac` | macOS | DMG arm64 y x64 |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:win` | Windows | instalador NSIS x64 |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:linux` | Linux | AppImage x64 |
+
+`CSC_IDENTITY_AUTO_DISCOVERY=false` evita que electron-builder busque certificados locales; es el camino
+soportado hoy. **La firma de código (Apple/Windows), la notarización de macOS y cualquier secret de CI para
+builds firmados están aplazados** hasta que existan certificados; no hace falta inventar ni guardar secretos
+en el repo.
+
+En macOS, Gatekeeper puede bloquear un DMG/app sin firmar (abrir con clic derecho › Abrir). En Windows,
+SmartScreen puede avisar en un NSIS sin firmar. En Linux, el AppImage necesita un entorno que permita
+ejecutarlo (a menudo FUSE/`libfuse`).
+
+### Checklist manual (mantenimiento)
+
+Sin certificados. En cada SO de destino, tras `dist:*`:
+
+1. Abrir el artefacto (DMG/app, instalador NSIS o AppImage).
+2. Confirmar que la app arranca y crea/abre la base en el directorio `userData` de Card Inventory.
+3. Ir a **Escanear** y comprobar que la página carga (la cámara real puede seguir siendo manual).
 
 ## Datos de ejemplo (seed)
 
