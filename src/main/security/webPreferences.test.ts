@@ -3,12 +3,14 @@ import { isNavigationAllowed } from './navigation'
 import { secureWebPreferences } from './webPreferences'
 
 describe('secureWebPreferences', () => {
-  it('enables isolation and sandbox and disables node integration', () => {
+  it('enables isolation and sandbox and disables node integration for packaged and unpackaged windows', () => {
+    // Packaged builds create BrowserWindow with this same helper; flags must stay strict.
     expect(secureWebPreferences({ preloadPath: '/x/preload.js' })).toMatchObject({
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      allowRunningInsecureContent: false,
       webviewTag: false
     })
   })
