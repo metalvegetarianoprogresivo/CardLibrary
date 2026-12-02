@@ -101,6 +101,47 @@ describe('registerIpcHandlers', () => {
       data: Card[]
     }
     expect(searched.data).toHaveLength(1)
+
+    const stats = (await invoke(CHANNELS.folders.stats)) as {
+      ok: true
+      data: { id: number; direct_card_count: number; child_folder_count: number }[]
+    }
+    expect(stats.data).toEqual([
+      { id: folder.data.id, direct_card_count: 1, child_folder_count: 0 }
+    ])
+  })
+
+  it('bulk-moves cards atomically and fails without side effects', async () => {
+    const folder = (await invoke(CHANNELS.folders.create, { name: 'Caja' })) as {
+      ok: true
+      data: Folder
+    }
+    const a = (await invoke(CHANNELS.cards.create, {
+      game: 'mtg',
+      name: 'A',
+      position: '1'
+    })) as { ok: true; data: Card }
+    const b = (await invoke(CHANNELS.cards.create, {
+      game: 'mtg',
+      name: 'B',
+      position: '2'
+    })) as { ok: true; data: Card }
+
+    const moved = (await invoke(CHANNELS.cards.bulkMove, {
+      card_ids: [a.data.id, b.data.id],
+      folder_id: folder.data.id
+    })) as { ok: true; data: { moved: number; merged: number } }
+    expect(moved.data).toEqual({ moved: 2, merged: 0 })
+    const afterA = (await invoke(CHANNELS.cards.get, { id: a.data.id })) as { data: Card }
+    expect(afterA.data).toMatchObject({ folder_id: folder.data.id, position: '1' })
+
+    const failed = await invoke(CHANNELS.cards.bulkMove, {
+      card_ids: [a.data.id, 9999],
+      folder_id: null
+    })
+    expect(failed).toMatchObject({ ok: false, error: { code: 'not_found' } })
+    const still = (await invoke(CHANNELS.cards.get, { id: a.data.id })) as { data: Card }
+    expect(still.data.folder_id).toBe(folder.data.id)
   })
 
   it.each([
@@ -128,7 +169,9 @@ describe('registerIpcHandlers', () => {
     ],
     [CHANNELS.catalog.verifySaved, { requestId: REQUEST_UUID, id: 'x' }],
     [CHANNELS.catalog.cancel, { requestId: 'nope' }],
-    [CHANNELS.catalog.previewImage, { requestId: REQUEST_UUID, url: 42 }]
+    [CHANNELS.catalog.previewImage, { requestId: REQUEST_UUID, url: 42 }],
+    [CHANNELS.cards.bulkMove, { card_ids: [], folder_id: null }],
+    [CHANNELS.cards.bulkMove, { card_ids: [1], folder_id: null, extra: true }]
   ])('rejects invalid payload on %s without side effects', async (channel, payload) => {
     const result = await invoke(channel, payload)
     expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })

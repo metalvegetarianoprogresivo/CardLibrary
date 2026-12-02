@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BULK_MOVE_MAX_CARDS,
+  CardBulkMoveInputSchema,
+  CardBulkMoveResultSchema,
   CardCreateInputSchema,
   CardUpdatePatchSchema,
   FolderCreateInputSchema,
+  FolderStatsEntrySchema,
   FolderUpdateInputSchema
 } from './schemas'
 
@@ -81,5 +85,59 @@ describe('folder schemas', () => {
       true
     )
     expect(FolderUpdateInputSchema.safeParse({ id: 0, patch: {} }).success).toBe(false)
+  })
+})
+
+describe('CardBulkMoveInputSchema', () => {
+  it('accepts a valid move and dedupes ids', () => {
+    expect(
+      CardBulkMoveInputSchema.parse({ card_ids: [1, 1, 2], folder_id: 3 })
+    ).toEqual({ card_ids: [1, 2], folder_id: 3 })
+  })
+
+  it('keeps position omitted as undefined and clears blank position', () => {
+    expect(
+      CardBulkMoveInputSchema.parse({ card_ids: [1], folder_id: null })
+    ).toEqual({ card_ids: [1], folder_id: null })
+    expect(
+      CardBulkMoveInputSchema.parse({ card_ids: [1], folder_id: null, position: '  ' })
+    ).toEqual({ card_ids: [1], folder_id: null, position: null })
+    expect(
+      CardBulkMoveInputSchema.parse({ card_ids: [1], folder_id: 2, position: 'Página 1' })
+    ).toEqual({ card_ids: [1], folder_id: 2, position: 'Página 1' })
+  })
+
+  it('rejects empty list, over-cap, invalid ids and extra fields', () => {
+    expect(CardBulkMoveInputSchema.safeParse({ card_ids: [], folder_id: null }).success).toBe(
+      false
+    )
+    expect(
+      CardBulkMoveInputSchema.safeParse({
+        card_ids: Array.from({ length: BULK_MOVE_MAX_CARDS + 1 }, (_, i) => i + 1),
+        folder_id: null
+      }).success
+    ).toBe(false)
+    expect(
+      CardBulkMoveInputSchema.safeParse({ card_ids: [0], folder_id: null }).success
+    ).toBe(false)
+    expect(
+      CardBulkMoveInputSchema.safeParse({
+        card_ids: [1],
+        folder_id: null,
+        extra: true
+      }).success
+    ).toBe(false)
+  })
+})
+
+describe('CardBulkMoveResultSchema and FolderStatsEntrySchema', () => {
+  it('accepts result and stats shapes', () => {
+    expect(CardBulkMoveResultSchema.parse({ moved: 3, merged: 1 })).toEqual({
+      moved: 3,
+      merged: 1
+    })
+    expect(
+      FolderStatsEntrySchema.parse({ id: 1, direct_card_count: 0, child_folder_count: 2 })
+    ).toEqual({ id: 1, direct_card_count: 0, child_folder_count: 2 })
   })
 })

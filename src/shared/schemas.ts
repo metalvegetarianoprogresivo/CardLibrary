@@ -182,6 +182,48 @@ export const CardSearchInputSchema = CardListInputSchema.extend({
 })
 export type CardSearchRequest = z.input<typeof CardSearchInputSchema>
 
+export const BULK_MOVE_MAX_CARDS = 500
+
+/**
+ * Bulk move: omit `position` to keep each card's current position; pass null/blank to clear;
+ * pass a non-empty string to set the same position on every moved card.
+ */
+export const CardBulkMoveInputSchema = z
+  .object({
+    card_ids: z
+      .array(IdSchema)
+      .min(1)
+      .max(BULK_MOVE_MAX_CARDS)
+      .transform((ids) => [...new Set(ids)]),
+    folder_id: IdSchema.nullable(),
+    position: z
+      .string()
+      .trim()
+      .max(200)
+      .nullish()
+      .transform((value) => {
+        if (value === undefined) return undefined
+        if (value === null || value === '') return null
+        return value
+      })
+  })
+  .strict()
+export type CardBulkMoveInput = z.infer<typeof CardBulkMoveInputSchema>
+export type CardBulkMoveRequest = z.input<typeof CardBulkMoveInputSchema>
+
+export const CardBulkMoveResultSchema = z.object({
+  moved: z.number().int().nonnegative(),
+  merged: z.number().int().nonnegative()
+})
+export type CardBulkMoveResult = z.infer<typeof CardBulkMoveResultSchema>
+
+export const FolderStatsEntrySchema = z.object({
+  id: IdSchema,
+  direct_card_count: z.number().int().nonnegative(),
+  child_folder_count: z.number().int().nonnegative()
+})
+export type FolderStatsEntry = z.infer<typeof FolderStatsEntrySchema>
+
 // ---------------------------------------------------------------------------
 // Settings and camera
 // ---------------------------------------------------------------------------

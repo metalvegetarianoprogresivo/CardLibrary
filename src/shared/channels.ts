@@ -4,7 +4,8 @@ export const CHANNELS = {
     list: 'folders:list',
     get: 'folders:get',
     update: 'folders:update',
-    delete: 'folders:delete'
+    delete: 'folders:delete',
+    stats: 'folders:stats'
   },
   cards: {
     create: 'cards:create',
@@ -12,7 +13,8 @@ export const CHANNELS = {
     list: 'cards:list',
     update: 'cards:update',
     delete: 'cards:delete',
-    search: 'cards:search'
+    search: 'cards:search',
+    bulkMove: 'cards:bulk-move'
   },
   settings: {
     get: 'settings:get',

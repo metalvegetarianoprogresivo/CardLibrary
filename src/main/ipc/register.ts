@@ -3,9 +3,24 @@ import { CHANNELS } from '../../shared/channels'
 import { REQUEST_SCHEMAS } from '../../shared/contract'
 import type { CameraPlatformAdapter } from '../camera/access'
 import { ensureCameraAccess } from '../camera/access'
-import { createCard, deleteCard, getCard, listCards, searchCards, updateCard } from '../db/cards'
+import {
+  bulkMoveCards,
+  createCard,
+  deleteCard,
+  getCard,
+  listCards,
+  searchCards,
+  updateCard
+} from '../db/cards'
 import type { Db } from '../db/database'
-import { createFolder, deleteFolder, getFolder, listFolders, updateFolder } from '../db/folders'
+import {
+  createFolder,
+  deleteFolder,
+  folderStats,
+  getFolder,
+  listFolders,
+  updateFolder
+} from '../db/folders'
 import type { ImageStore } from '../db/images'
 import type { BackupService } from '../services/backup/service'
 import { createBackupService } from '../services/backup/service'
@@ -51,6 +66,7 @@ export function registerIpcHandlers(
     deleteFolder(db, id)
     return null
   })
+  on(CHANNELS.folders.stats, () => folderStats(db))
 
   on(CHANNELS.cards.create, (input) => createCard(db, input))
   on(CHANNELS.cards.get, ({ id }) => getCard(db, id))
@@ -61,6 +77,7 @@ export function registerIpcHandlers(
     return null
   })
   on(CHANNELS.cards.search, (input) => searchCards(db, input))
+  on(CHANNELS.cards.bulkMove, (input) => bulkMoveCards(db, input, images))
 
   on(CHANNELS.settings.get, () => settings.view())
   on(CHANNELS.settings.setActiveProvider, ({ provider }) => settings.setActiveProvider(provider))

@@ -20,7 +20,8 @@ export function createApi(invoke: Invoke): WindowApi {
       list: call(CHANNELS.folders.list),
       get: call(CHANNELS.folders.get),
       update: call(CHANNELS.folders.update),
-      delete: call(CHANNELS.folders.delete)
+      delete: call(CHANNELS.folders.delete),
+      stats: call(CHANNELS.folders.stats)
     },
     cards: {
       create: call(CHANNELS.cards.create),
@@ -28,7 +29,8 @@ export function createApi(invoke: Invoke): WindowApi {
       list: call(CHANNELS.cards.list),
       update: call(CHANNELS.cards.update),
       delete: call(CHANNELS.cards.delete),
-      search: call(CHANNELS.cards.search)
+      search: call(CHANNELS.cards.search),
+      bulkMove: call(CHANNELS.cards.bulkMove)
     },
     settings: {
       get: call(CHANNELS.settings.get),

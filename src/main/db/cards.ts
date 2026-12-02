@@ -1,7 +1,10 @@
 import { AppError } from '../../shared/result'
-import { CardCreateInputSchema, CardListInputSchema } from '../../shared/schemas'
+import { CardBulkMoveInputSchema, CardCreateInputSchema, CardListInputSchema } from '../../shared/schemas'
 import type {
   Card,
+  CardBulkMoveInput,
+  CardBulkMoveRequest,
+  CardBulkMoveResult,
   CardCreateInput,
   CardCreateRequest,
   CardListRequest,
@@ -234,4 +237,145 @@ export function listCards(db: Db, request: CardListRequest = {}): Card[] {
 
 export function searchCards(db: Db, request: CardListRequest & { query: string }): Card[] {
   return listCards(db, request)
+}
+
+function findIdenticalCard(db: Db, card: Card, excludeId: number): Card | undefined {
+  return db
+    .prepare(
+      `SELECT * FROM cards
+       WHERE id != @excludeId
+         AND game = @game AND name = @name AND set_name IS @set_name AND set_code IS @set_code
+         AND number IS @number AND lang IS @lang AND finish = @finish
+         AND condition = @condition AND folder_id IS @folder_id AND position IS @position
+       ORDER BY id LIMIT 1`
+    )
+    .get({
+      excludeId,
+      game: card.game,
+      name: card.name,
+      set_name: card.set_name,
+      set_code: card.set_code,
+      number: card.number,
+      lang: card.lang,
+      finish: card.finish,
+      condition: card.condition,
+      folder_id: card.folder_id,
+      position: card.position
+    }) as Card | undefined
+}
+
+/**
+ * Merges `loser` into `survivor` (lowest id wins at the call site), summing qty and applying
+ * the existing image/catalog merge rules, then deletes the loser.
+ */
+function mergeExistingCards(db: Db, survivorId: number, loserId: number, images?: ImageStore): void {
+  const survivor = getCard(db, survivorId)
+  const loser = getCard(db, loserId)
+  const takesImage = survivor.image_path === null && loser.image_path !== null
+  const catalog = mergeCatalogFields(
+    {
+      id: survivor.id,
+      image_path: survivor.image_path,
+      external_id: survivor.external_id,
+      official_image_url: survivor.official_image_url,
+      price_ref: survivor.price_ref,
+      price_currency: survivor.price_currency,
+      price_updated_at: survivor.price_updated_at
+    },
+    {
+      game: loser.game,
+      name: loser.name,
+      qty: loser.qty,
+      finish: loser.finish,
+      condition: loser.condition,
+      folder_id: loser.folder_id,
+      position: loser.position,
+      name_en: loser.name_en,
+      set_name: loser.set_name,
+      set_code: loser.set_code,
+      number: loser.number,
+      rarity: loser.rarity,
+      type: loser.type,
+      lang: loser.lang,
+      image_path: loser.image_path,
+      official_image_url: loser.official_image_url,
+      external_id: loser.external_id,
+      price_ref: loser.price_ref,
+      price_currency: loser.price_currency,
+      price_updated_at: loser.price_updated_at,
+      notes: loser.notes
+    }
+  )
+  db.prepare(
+    `UPDATE cards SET qty = qty + @qty, image_path = @image_path, external_id = @external_id,
+       official_image_url = @official_image_url, price_ref = @price_ref,
+       price_currency = @price_currency, price_updated_at = @price_updated_at, updated_at = @updated_at
+     WHERE id = @id`
+  ).run({
+    qty: loser.qty,
+    image_path: takesImage ? loser.image_path : survivor.image_path,
+    ...catalog,
+    updated_at: nowIso(),
+    id: survivor.id
+  })
+  const loserImage = loser.image_path
+  db.prepare('DELETE FROM cards WHERE id = ?').run(loser.id)
+  if (loserImage && images && !takesImage) {
+    const stillUsed = db.prepare('SELECT 1 FROM cards WHERE image_path = ? LIMIT 1').get(loserImage)
+    if (!stillUsed) images.delete(loserImage)
+  }
+}
+
+/**
+ * Moves many cards to a folder (or none) in one transaction. Omit `position` to keep each
+ * card's position; pass null to clear; pass a string to set the same position on all.
+ */
+export function bulkMoveCards(
+  db: Db,
+  request: CardBulkMoveRequest,
+  images?: ImageStore
+): CardBulkMoveResult {
+  const input: CardBulkMoveInput = CardBulkMoveInputSchema.parse(request)
+
+  const run = db.transaction((): CardBulkMoveResult => {
+    assertFolderExists(db, input.folder_id)
+
+    for (const id of input.card_ids) {
+      getCard(db, id)
+    }
+
+    let moved = 0
+    let merged = 0
+    const remaining = new Set(input.card_ids)
+
+    for (const id of input.card_ids) {
+      if (!remaining.has(id)) continue
+      const current = getCard(db, id)
+      const nextPosition =
+        input.position === undefined ? current.position : input.position
+      db.prepare(
+        `UPDATE cards SET folder_id = @folder_id, position = @position, updated_at = @updated_at
+         WHERE id = @id`
+      ).run({
+        folder_id: input.folder_id,
+        position: nextPosition,
+        updated_at: nowIso(),
+        id
+      })
+      moved += 1
+
+      const updated = getCard(db, id)
+      const twin = findIdenticalCard(db, updated, id)
+      if (!twin) continue
+
+      const survivorId = Math.min(id, twin.id)
+      const loserId = Math.max(id, twin.id)
+      mergeExistingCards(db, survivorId, loserId, images)
+      remaining.delete(loserId)
+      merged += 1
+    }
+
+    return { moved, merged }
+  })
+  return run()
 }

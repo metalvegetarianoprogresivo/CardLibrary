@@ -1,6 +1,6 @@
 import { AppError } from '../../shared/result'
 import { FolderCreateInputSchema, FolderUpdatePatchSchema } from '../../shared/schemas'
-import type { Folder, FolderCreateInput } from '../../shared/schemas'
+import type { Folder, FolderCreateInput, FolderStatsEntry } from '../../shared/schemas'
 import type { z } from 'zod'
 import type { Db } from './database'
 
@@ -100,4 +100,23 @@ export function deleteFolder(db: Db, id: number): void {
     throw new AppError('not_empty', 'La carpeta no está vacía: contiene tarjetas o subcarpetas.')
   }
   db.prepare('DELETE FROM folders WHERE id = ?').run(id)
+}
+
+/** Direct card count and child-folder count for every folder (zeros when empty). */
+export function folderStats(db: Db): FolderStatsEntry[] {
+  return db
+    .prepare(
+      `SELECT f.id AS id,
+              COALESCE(c.n, 0) AS direct_card_count,
+              COALESCE(ch.n, 0) AS child_folder_count
+       FROM folders f
+       LEFT JOIN (
+         SELECT folder_id AS id, COUNT(*) AS n FROM cards WHERE folder_id IS NOT NULL GROUP BY folder_id
+       ) c ON c.id = f.id
+       LEFT JOIN (
+         SELECT parent_id AS id, COUNT(*) AS n FROM folders WHERE parent_id IS NOT NULL GROUP BY parent_id
+       ) ch ON ch.id = f.id
+       ORDER BY f.id`
+    )
+    .all() as FolderStatsEntry[]
 }
