@@ -28,8 +28,10 @@ import type { CatalogService } from '../services/catalog/service'
 import type { IdentifyService } from '../services/identify'
 import { saveScannedCard } from '../services/save-scan'
 import type { SettingsStore } from '../settings/store'
+import type { AutoUpdateService } from '../updater/service'
 import { handle } from './handle'
 import type { HandleOptions, IpcRegistrar } from './handle'
+import type { UpdateStatus } from '../../shared/updates'
 
 export interface AppContext {
   db: Db
@@ -39,6 +41,15 @@ export interface AppContext {
   identify: IdentifyService
   catalog: CatalogService
   backup?: BackupService
+  updates?: AutoUpdateService
+}
+
+const DISABLED_UPDATE_STATUS: UpdateStatus = {
+  state: 'disabled',
+  currentVersion: '0.0.0',
+  availableVersion: null,
+  error: null,
+  packaged: false
 }
 
 export function registerIpcHandlers(
@@ -48,6 +59,7 @@ export function registerIpcHandlers(
 ): void {
   const { db, images, settings, camera, identify, catalog } = context
   const backup = context.backup ?? createBackupService({ db })
+  const updates = context.updates
   const on = <C extends keyof typeof REQUEST_SCHEMAS, R>(
     channel: C,
     fn: (input: z.output<(typeof REQUEST_SCHEMAS)[C]>) => R | Promise<R>
@@ -107,4 +119,8 @@ export function registerIpcHandlers(
   on(CHANNELS.backup.exportCsv, (input) => backup.exportCsv(input))
   on(CHANNELS.backup.exportJson, (input) => backup.exportJson(input))
   on(CHANNELS.backup.importJson, (input) => backup.importJson(input))
+
+  on(CHANNELS.updates.getStatus, () => updates?.getStatus() ?? DISABLED_UPDATE_STATUS)
+  on(CHANNELS.updates.check, () => updates?.check() ?? DISABLED_UPDATE_STATUS)
+  on(CHANNELS.updates.install, () => updates?.install() ?? DISABLED_UPDATE_STATUS)
 }

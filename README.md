@@ -6,8 +6,8 @@ completo, carpetas, colección, ajustes con las claves de API cifradas, captura 
 cartas con visión** (Anthropic u OpenAI, a elección), **verificación contra Scryfall (Magic) y TCGdex
 (Pokémon)** con precio de referencia, **Carpetas** (árbol jerárquico) con filtro y movimiento masivo en
 **Colección**, y **respaldo** (exportación CSV/JSON e importación JSON nativa). El empaquetado local sin
-firmar (dmg / NSIS / AppImage) ya está soportado; la firma, la notarización y el CI con secretos quedan
-aplazados.
+firmar (dmg / NSIS / AppImage) ya está soportado; las builds empaquetadas pueden buscar actualizaciones en
+**GitHub Releases**. La firma, la notarización y el CI con secretos quedan aplazados.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
 
@@ -53,11 +53,11 @@ automáticamente (`scripts/ensure-electron.mjs`), así que el primer arranque ta
 
 Cada `dist:*` debe ejecutarse en su propio sistema operativo. Los artefactos salen en `release/`.
 
-| Comando | Host | Artefacto |
-| ------- | ---- | --------- |
-| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac` | macOS | DMG arm64 y x64 |
-| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:win` | Windows | instalador NSIS x64 |
-| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:linux` | Linux | AppImage x64 |
+| Comando                                                | Host    | Artefacto           |
+| ------------------------------------------------------ | ------- | ------------------- |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac`   | macOS   | DMG arm64 y x64     |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:win`   | Windows | instalador NSIS x64 |
+| `CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:linux` | Linux   | AppImage x64        |
 
 `CSC_IDENTITY_AUTO_DISCOVERY=false` evita que electron-builder busque certificados locales; es el camino
 soportado hoy. **La firma de código (Apple/Windows), la notarización de macOS y cualquier secret de CI para
@@ -75,6 +75,31 @@ Sin certificados. En cada SO de destino, tras `dist:*`:
 1. Abrir el artefacto (DMG/app, instalador NSIS o AppImage).
 2. Confirmar que la app arranca y crea/abre la base en el directorio `userData` de Card Inventory.
 3. Ir a **Escanear** y comprobar que la página carga (la cámara real puede seguir siendo manual).
+
+### Actualizaciones (GitHub Releases)
+
+Las builds empaquetadas usan **electron-updater** con el proveedor público de GitHub Releases de este
+repositorio (`metalvegetarianoprogresivo/CardLibrary`). El proceso principal consulta el feed; el
+renderer no descarga instaladores (CSP). En **Ajustes › Actualizaciones** puedes ver la versión, buscar
+manualmente e instalar cuando la descarga termine. `npm run dev` / `preview` no consultan el feed de
+producción.
+
+En macOS, además del DMG se genera un **zip** (necesario para `latest-mac.yml` y la actualización). Tras
+`dist:*`, en `release/` deberían aparecer también `latest.yml` / `latest-mac.yml` / `latest-linux.yml`
+según la plataforma.
+
+Para publicar una versión (sube artefactos + metadatos a Releases):
+
+```bash
+# En el SO correspondiente; token solo en el entorno, nunca en el repo.
+export GH_TOKEN=…   # classic o fine-grained con permiso de contents/releases en este repo
+CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac -- --publish always
+# o dist:win / dist:linux
+```
+
+Sin `--publish`, `dist:*` sigue siendo solo local y **no exige** `GH_TOKEN`. Hoy las actualizaciones van
+**sin firmar** (`updateManifest: false`; en Windows no se exige Authenticode). Confía solo en Releases
+oficiales de este repo hasta que exista firma/notarización.
 
 ## Datos de ejemplo (seed)
 
@@ -121,7 +146,7 @@ carpetas vacías. Cada nodo muestra cuántas cartas tiene directamente y cuánta
 
 En **Colección**:
 
-- Filtra por carpeta (opción *Incluir subcarpetas*).
+- Filtra por carpeta (opción _Incluir subcarpetas_).
 - **Ubicación** en cada fila edita carpeta y posición de una carta.
 - En pantallas estrechas usa **Modo selección**; en pantallas anchas los checkboxes están visibles.
 - **Mover…** envía hasta 500 cartas a una carpeta destino. Si dejas la posición compartida sin marcar,

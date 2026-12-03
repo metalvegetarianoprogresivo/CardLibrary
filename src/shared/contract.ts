@@ -16,11 +16,9 @@ import type {
   VerifyInput,
   VerifySavedInput
 } from './catalog'
-import {
-  BackupExportInputSchema,
-  BackupImportInputSchema
-} from './backup'
+import { BackupExportInputSchema, BackupImportInputSchema } from './backup'
 import type { BackupExportResult, BackupImportResult } from './backup'
+import type { UpdateStatus } from './updates'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
@@ -90,7 +88,10 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.camera.ensureAccess]: noPayload,
   [CHANNELS.backup.exportCsv]: BackupExportInputSchema,
   [CHANNELS.backup.exportJson]: BackupExportInputSchema,
-  [CHANNELS.backup.importJson]: BackupImportInputSchema
+  [CHANNELS.backup.importJson]: BackupImportInputSchema,
+  [CHANNELS.updates.getStatus]: noPayload,
+  [CHANNELS.updates.check]: noPayload,
+  [CHANNELS.updates.install]: noPayload
 } as const
 
 /** Single source of truth for what each channel accepts and returns. */
@@ -156,6 +157,9 @@ export interface ApiContract {
     request: z.input<typeof BackupImportInputSchema>
     response: BackupImportResult
   }
+  [CHANNELS.updates.getStatus]: { request: undefined; response: UpdateStatus }
+  [CHANNELS.updates.check]: { request: undefined; response: UpdateStatus }
+  [CHANNELS.updates.install]: { request: undefined; response: UpdateStatus }
 }
 
 export type ApiFn<C extends keyof ApiContract> = undefined extends ApiContract[C]['request']
@@ -208,5 +212,10 @@ export interface WindowApi {
     exportCsv: ApiFn<typeof CHANNELS.backup.exportCsv>
     exportJson: ApiFn<typeof CHANNELS.backup.exportJson>
     importJson: ApiFn<typeof CHANNELS.backup.importJson>
+  }
+  updates: {
+    getStatus: ApiFn<typeof CHANNELS.updates.getStatus>
+    check: ApiFn<typeof CHANNELS.updates.check>
+    install: ApiFn<typeof CHANNELS.updates.install>
   }
 }
