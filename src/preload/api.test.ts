@@ -61,7 +61,8 @@ describe('createApi', () => {
       api.camera.ensureAccess,
       api.backup.exportCsv,
       api.backup.exportJson,
-      api.backup.importJson
+      api.backup.importJson,
+      api.backup.importLegacy
     ]
     for (const fn of calls) (fn as (payload?: unknown) => unknown)({})
 

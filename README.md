@@ -5,9 +5,9 @@ Magic: The Gathering y Pokémon TCG. Incluye ventana segura, base de datos SQLit
 completo, carpetas, colección, ajustes con las claves de API cifradas, captura con cámara e **identificación de
 cartas con visión** (Anthropic u OpenAI, a elección), **verificación contra Scryfall (Magic) y TCGdex
 (Pokémon)** con precio de referencia, **Carpetas** (árbol jerárquico) con filtro y movimiento masivo en
-**Colección**, y **respaldo** (exportación CSV/JSON e importación JSON nativa). El empaquetado local sin
-firmar (dmg / NSIS / AppImage) ya está soportado; la firma, la notarización y el CI con secretos quedan
-aplazados.
+**Colección**, y **respaldo** (exportación CSV/JSON, importación JSON nativa e importación CSV de
+Moxfield/Archidekt). El empaquetado local sin firmar (dmg / NSIS / AppImage) ya está soportado; la firma,
+la notarización y el CI con secretos quedan aplazados.
 
 Stack: Electron 45, electron-vite, React 19, TypeScript estricto, better-sqlite3 (FTS5), zod, Vitest.
 
@@ -277,6 +277,20 @@ En **Respaldo** puedes:
 - **Importar JSON** — solo el formato nativo de esta app. Modo **Combinar** (por defecto): crea carpetas que
   falten y suma cantidades en cartas idénticas. Modo **Reemplazar**: pide confirmación, borra carpetas y cartas
   actuales e importa el archivo en una sola transacción.
+- **Importar CSV (Moxfield / Archidekt)** — exportaciones de colección Magic en CSV. El origen se detecta por la
+  cabecera. Las cartas entran como `mtg`, sin fotos locales; las proxies de Moxfield se omiten. No se crean
+  carpetas desde Tags (quedan en notas si vienen). Misma lógica Combinar/Reemplazar que el JSON nativo.
+
+### Cómo exportar desde Moxfield / Archidekt
+
+- **Moxfield:** Collection → Export CSV. Cabecera típica: `Count`, `Tradelist Count`, `Name`, `Edition`,
+  `Condition`, `Language`, `Foil`, `Tags`, `Collector Number`, `Alter`, `Proxy`, `Purchase Price`.
+- **Archidekt:** Collection → Export (elige columnas). Incluye al menos Quantity, Name, Edition Code, Collector
+  Number y Finish; Scryfall ID ayuda a guardar `external_id`. Cabecera típica completa: `Quantity`, `Name`,
+  `Finish`, `Condition`, `Language`, `Purchase Price`, `Tags`, `Edition Name`, `Edition Code`, `Scryfall ID`,
+  `Collector Number`, …
+- **Archidex:** no hay un export TCG público con ese nombre (la app Archidex de tiendas es de arquitectura). En
+  este proyecto el pedido «Archidex» se interpreta como **Archidekt**.
 
 No se incluyen fotos locales (`userData/images`), claves de API, `settings.json` ni la caché de catálogo. Los
 diálogos de archivo y toda la lectura/escritura ocurren en el proceso principal.

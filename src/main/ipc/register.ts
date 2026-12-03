@@ -107,4 +107,5 @@ export function registerIpcHandlers(
   on(CHANNELS.backup.exportCsv, (input) => backup.exportCsv(input))
   on(CHANNELS.backup.exportJson, (input) => backup.exportJson(input))
   on(CHANNELS.backup.importJson, (input) => backup.importJson(input))
+  on(CHANNELS.backup.importLegacy, (input) => backup.importLegacy(input))
 }

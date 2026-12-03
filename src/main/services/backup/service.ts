@@ -3,7 +3,9 @@ import type {
   BackupExportInput,
   BackupExportResult,
   BackupImportInput,
-  BackupImportResult
+  BackupImportResult,
+  BackupLegacyImportInput,
+  BackupLegacyImportResult
 } from '../../../shared/backup'
 import { listCards } from '../../db/cards'
 import type { Db } from '../../db/database'
@@ -18,12 +20,14 @@ import {
 import type { BackupDialogs } from './dialogs'
 import { importNativeBackup, parseNativeBackupJson } from './import'
 import { buildNativeBackup, nativeBackupToJson } from './json-export'
+import { importLegacyCsv } from './legacy/import'
 import { suggestedBackupName } from './paths'
 
 export interface BackupService {
   exportCsv(input: BackupExportInput): Promise<BackupExportResult>
   exportJson(input: BackupExportInput): Promise<BackupExportResult>
   importJson(input: BackupImportInput): Promise<BackupImportResult>
+  importLegacy(input: BackupLegacyImportInput): Promise<BackupLegacyImportResult>
 }
 
 export interface BackupServiceDeps {
@@ -86,6 +90,17 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       const raw = await read(filePath)
       const document = parseNativeBackupJson(raw)
       return importNativeBackup(deps.db, document, input.mode, displayFileName(filePath))
+    },
+
+    async importLegacy(input) {
+      const chosen = await dialogs.showOpenDialog({
+        title: 'Importar CSV de Moxfield o Archidekt',
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        properties: ['openFile']
+      })
+      const filePath = requireOpenedPath(chosen)
+      const raw = await read(filePath)
+      return importLegacyCsv(deps.db, raw, input.mode, displayFileName(filePath))
     }
   }
 }

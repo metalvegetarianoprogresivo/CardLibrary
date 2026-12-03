@@ -18,9 +18,14 @@ import type {
 } from './catalog'
 import {
   BackupExportInputSchema,
-  BackupImportInputSchema
+  BackupImportInputSchema,
+  BackupLegacyImportInputSchema
 } from './backup'
-import type { BackupExportResult, BackupImportResult } from './backup'
+import type {
+  BackupExportResult,
+  BackupImportResult,
+  BackupLegacyImportResult
+} from './backup'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
@@ -90,7 +95,8 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.camera.ensureAccess]: noPayload,
   [CHANNELS.backup.exportCsv]: BackupExportInputSchema,
   [CHANNELS.backup.exportJson]: BackupExportInputSchema,
-  [CHANNELS.backup.importJson]: BackupImportInputSchema
+  [CHANNELS.backup.importJson]: BackupImportInputSchema,
+  [CHANNELS.backup.importLegacy]: BackupLegacyImportInputSchema
 } as const
 
 /** Single source of truth for what each channel accepts and returns. */
@@ -156,6 +162,10 @@ export interface ApiContract {
     request: z.input<typeof BackupImportInputSchema>
     response: BackupImportResult
   }
+  [CHANNELS.backup.importLegacy]: {
+    request: z.input<typeof BackupLegacyImportInputSchema>
+    response: BackupLegacyImportResult
+  }
 }
 
 export type ApiFn<C extends keyof ApiContract> = undefined extends ApiContract[C]['request']
@@ -208,5 +218,6 @@ export interface WindowApi {
     exportCsv: ApiFn<typeof CHANNELS.backup.exportCsv>
     exportJson: ApiFn<typeof CHANNELS.backup.exportJson>
     importJson: ApiFn<typeof CHANNELS.backup.importJson>
+    importLegacy: ApiFn<typeof CHANNELS.backup.importLegacy>
   }
 }

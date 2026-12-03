@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import type { BackupExportResult, BackupImportResult, ImportMode } from '@shared/backup'
+import type {
+  BackupExportResult,
+  BackupImportResult,
+  BackupLegacyImportResult,
+  ImportMode
+} from '@shared/backup'
 import { ApiRequestError, errorMessage, unwrap } from '../../api'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,14 +15,21 @@ import styles from './Respaldo.module.css'
 type Outcome =
   | { kind: 'export'; data: BackupExportResult }
   | { kind: 'import'; data: BackupImportResult }
+  | { kind: 'legacy'; data: BackupLegacyImportResult }
   | { kind: 'cancelled' }
   | { kind: 'error'; message: string }
+
+type PendingImport = 'native' | 'legacy'
+
+function sourceLabel(source: BackupLegacyImportResult['source']): string {
+  return source === 'moxfield' ? 'Moxfield' : 'Archidekt'
+}
 
 export function Respaldo() {
   const [mode, setMode] = useState<ImportMode>('merge')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [confirmReplace, setConfirmReplace] = useState(false)
+  const [confirmReplace, setConfirmReplace] = useState<PendingImport | null>(null)
 
   async function runExport(kind: 'csv' | 'json'): Promise<void> {
     setBusy(true)
@@ -38,7 +50,7 @@ export function Respaldo() {
     }
   }
 
-  async function runImport(): Promise<void> {
+  async function runNativeImport(): Promise<void> {
     setBusy(true)
     setOutcome(null)
     try {
@@ -55,19 +67,37 @@ export function Respaldo() {
     }
   }
 
-  function onImportClick(): void {
+  async function runLegacyImport(): Promise<void> {
+    setBusy(true)
+    setOutcome(null)
+    try {
+      const data = unwrap(await window.api.backup.importLegacy({ mode }))
+      setOutcome({ kind: 'legacy', data })
+    } catch (error) {
+      if (error instanceof ApiRequestError && error.code === 'cancelled') {
+        setOutcome({ kind: 'cancelled' })
+      } else {
+        setOutcome({ kind: 'error', message: errorMessage(error) })
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function onImportClick(kind: PendingImport): void {
     if (mode === 'replace') {
-      setConfirmReplace(true)
+      setConfirmReplace(kind)
       return
     }
-    void runImport()
+    if (kind === 'native') void runNativeImport()
+    else void runLegacyImport()
   }
 
   return (
     <section>
       <PageHeader
         title="Respaldo"
-        subtitle="Exporta tu inventario a CSV o JSON e importa un respaldo nativo en JSON."
+        subtitle="Exporta tu inventario a CSV o JSON e importa un respaldo nativo o un CSV de Moxfield/Archidekt."
       />
 
       <div className={styles.mode}>
@@ -113,8 +143,11 @@ export function Respaldo() {
         <Button disabled={busy} onClick={() => void runExport('json')}>
           Exportar JSON
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={onImportClick}>
+        <Button variant="secondary" disabled={busy} onClick={() => onImportClick('native')}>
           Importar JSON
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => onImportClick('legacy')}>
+          Importar CSV (Moxfield / Archidekt)
         </Button>
       </div>
 
@@ -147,6 +180,20 @@ export function Respaldo() {
         </Notice>
       ) : null}
 
+      {outcome?.kind === 'legacy' ? (
+        <Notice title="Importación lista" tone="success">
+          <ul className={styles.summary}>
+            <li>Archivo: {outcome.data.fileName}</li>
+            <li>Origen: {sourceLabel(outcome.data.source)}</li>
+            <li>Modo: {outcome.data.mode === 'merge' ? 'combinar' : 'reemplazar'}</li>
+            <li>Carpetas creadas: {outcome.data.foldersCreated}</li>
+            <li>Cartas creadas: {outcome.data.cardsCreated}</li>
+            <li>Cartas combinadas: {outcome.data.cardsMerged}</li>
+            <li>Cartas omitidas: {outcome.data.cardsSkipped}</li>
+          </ul>
+        </Notice>
+      ) : null}
+
       {outcome?.kind === 'cancelled' ? (
         <Notice title="Cancelado" tone="info">
           No se eligió ningún archivo; el inventario no cambió.
@@ -161,8 +208,10 @@ export function Respaldo() {
 
       <Notice title="Qué incluye un respaldo" tone="info">
         El JSON nativo guarda carpetas y cartas (sin fotos locales ni claves de API ni la caché de
-        catálogo). El CSV sirve para hojas de cálculo y no se usa para restaurar. Solo se importan
-        respaldos nativos de esta aplicación.
+        catálogo). El CSV de esta app sirve para hojas de cálculo y no se usa para restaurar. También
+        puedes importar CSV de colección de Moxfield o Archidekt (Magic); se detectan por la cabecera.
+        El nombre «Archidex» del pedido se interpreta como Archidekt: no hay un export TCG público de
+        Archidex.
       </Notice>
 
       {confirmReplace ? (
@@ -171,10 +220,12 @@ export function Respaldo() {
           message="Se borrarán todas las carpetas y cartas actuales. Esta acción no se puede deshacer. ¿Continuar con la importación?"
           confirmLabel="Reemplazar e importar"
           cancelLabel="Cancelar"
-          onCancel={() => setConfirmReplace(false)}
+          onCancel={() => setConfirmReplace(null)}
           onConfirm={() => {
-            setConfirmReplace(false)
-            void runImport()
+            const kind = confirmReplace
+            setConfirmReplace(null)
+            if (kind === 'native') void runNativeImport()
+            else void runLegacyImport()
           }}
         />
       ) : null}

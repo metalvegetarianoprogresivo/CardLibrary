@@ -110,4 +110,27 @@ describe('createBackupService', () => {
     expect(result.cardsCreated).toBe(1)
     expect(result.fileName).toBe('in.json')
   })
+
+  it('imports a confirmed Moxfield CSV via importLegacy', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'backup-leg-'))
+    const file = join(dir, 'mox.csv')
+    writeFileSync(
+      file,
+      `Count,Tradelist Count,Name,Edition,Condition,Language,Foil,Tags,Last Modified,Collector Number,Alter,Proxy,Purchase Price
+1,0,Bolt,lea,NM,en,,,2025-01-01,161,False,False,
+`,
+      'utf8'
+    )
+    const db = openDatabase(':memory:')
+    const service = createBackupService({
+      db,
+      dialogs: dialogs({
+        showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [file] }))
+      })
+    })
+    const result = await service.importLegacy({ mode: 'merge' })
+    expect(result.source).toBe('moxfield')
+    expect(result.cardsCreated).toBe(1)
+    expect(result.fileName).toBe('mox.csv')
+  })
 })
