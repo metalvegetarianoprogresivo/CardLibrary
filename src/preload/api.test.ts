@@ -12,7 +12,8 @@ describe('createApi', () => {
       'catalog',
       'folders',
       'scan',
-      'settings'
+      'settings',
+      'updates'
     ])
 
     const forbidden = ['ipcRenderer', 'send', 'on', 'invoke', 'once', 'removeListener', 'sendSync']
@@ -61,7 +62,10 @@ describe('createApi', () => {
       api.camera.ensureAccess,
       api.backup.exportCsv,
       api.backup.exportJson,
-      api.backup.importJson
+      api.backup.importJson,
+      api.updates.getStatus,
+      api.updates.check,
+      api.updates.install
     ]
     for (const fn of calls) (fn as (payload?: unknown) => unknown)({})
 

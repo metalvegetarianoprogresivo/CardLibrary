@@ -1,5 +1,6 @@
 import type { ProviderId, ProviderView, SettingsView } from '@shared/schemas'
 import { PROVIDERS, PROVIDER_LABELS } from '@shared/schemas'
+import type { UpdateStatus } from '@shared/updates'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { errorMessage, unwrap } from '../../api'
@@ -95,7 +96,112 @@ export function Ajustes() {
       ))}
 
       <VerificationSection verification={settings?.verification ?? null} onSettings={setSettings} />
+
+      <UpdatesSection />
     </section>
+  )
+}
+
+function updateStatusText(status: UpdateStatus): string {
+  switch (status.state) {
+    case 'disabled':
+      return 'Las actualizaciones automáticas solo están disponibles en la aplicación empaquetada.'
+    case 'checking':
+      return 'Buscando actualizaciones…'
+    case 'available':
+      return `Hay una nueva versión disponible (${status.availableVersion}). Descargando…`
+    case 'downloading':
+      return `Descargando la versión ${status.availableVersion ?? ''}…`.trim()
+    case 'downloaded':
+      return `La versión ${status.availableVersion} está lista para instalar.`
+    case 'up-to-date':
+      return 'Ya tienes la última versión.'
+    case 'error':
+      return status.error ?? 'No se pudo comprobar la actualización.'
+    case 'idle':
+    default:
+      return 'Aún no se ha comprobado si hay actualizaciones.'
+  }
+}
+
+function UpdatesSection() {
+  const [status, setStatus] = useState<UpdateStatus | null>(null)
+  const [feedback, setFeedback] = useState<Feedback>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    window.api.updates
+      .getStatus()
+      .then((result) => {
+        if (!cancelled) setStatus(unwrap(result))
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setFeedback({ tone: 'error', text: errorMessage(error) })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function check() {
+    setFeedback(null)
+    setBusy(true)
+    try {
+      setStatus(unwrap(await window.api.updates.check()))
+    } catch (error) {
+      setFeedback({ tone: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function install() {
+    setFeedback(null)
+    setBusy(true)
+    try {
+      setStatus(unwrap(await window.api.updates.install()))
+    } catch (error) {
+      setFeedback({ tone: 'error', text: errorMessage(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const canInstall = status?.state === 'downloaded'
+  const canCheck =
+    status !== null &&
+    status.packaged &&
+    status.state !== 'checking' &&
+    status.state !== 'downloading'
+
+  return (
+    <div className={styles.card} data-testid="updates-settings">
+      <h2 className={styles.heading}>Actualizaciones</h2>
+      <p className={styles.help}>
+        Card Inventory busca nuevas versiones en las publicaciones de GitHub Releases. Mientras no
+        haya firma de código, las actualizaciones llegan sin firmar; confía solo en este canal
+        oficial del proyecto.
+      </p>
+      <p className={styles.status} data-testid="update-version">
+        Versión instalada: {status?.currentVersion ?? '…'}
+      </p>
+      <p className={styles.help} data-testid="update-status">
+        {status ? updateStatusText(status) : 'Cargando estado de actualizaciones…'}
+      </p>
+      <div className={styles.actions}>
+        <Button variant="secondary" disabled={!canCheck || busy} onClick={() => void check()}>
+          {busy && status?.state === 'checking' ? 'Buscando…' : 'Buscar actualizaciones'}
+        </Button>
+        <Button disabled={!canInstall || busy} onClick={() => void install()}>
+          Reiniciar e instalar
+        </Button>
+      </div>
+      {feedback ? <Notice tone={feedback.tone}>{feedback.text}</Notice> : null}
+      {status?.state === 'error' && status.error ? (
+        <Notice tone="error">{status.error}</Notice>
+      ) : null}
+    </div>
   )
 }
 
