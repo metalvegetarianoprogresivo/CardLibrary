@@ -42,7 +42,8 @@ export const CHANNELS = {
   backup: {
     exportCsv: 'backup:export-csv',
     exportJson: 'backup:export-json',
-    importJson: 'backup:import-json'
+    importJson: 'backup:import-json',
+    importLegacy: 'backup:import-legacy'
   },
   updates: {
     getStatus: 'updates:get-status',

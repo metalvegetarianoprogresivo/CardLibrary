@@ -4,6 +4,7 @@ import {
   BACKUP_VERSION,
   BackupExportInputSchema,
   BackupImportInputSchema,
+  BackupLegacyImportInputSchema,
   NativeBackupDocumentSchema
 } from './backup'
 
@@ -72,5 +73,9 @@ describe('backup schemas', () => {
 
   it('rejects an invalid import mode', () => {
     expect(() => BackupImportInputSchema.parse({ mode: 'upsert' })).toThrow()
+  })
+
+  it('defaults legacy import mode', () => {
+    expect(BackupLegacyImportInputSchema.parse({})).toEqual({ mode: 'merge' })
   })
 })

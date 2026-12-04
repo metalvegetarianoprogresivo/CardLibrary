@@ -63,6 +63,7 @@ describe('createApi', () => {
       api.backup.exportCsv,
       api.backup.exportJson,
       api.backup.importJson,
+      api.backup.importLegacy,
       api.updates.getStatus,
       api.updates.check,
       api.updates.install

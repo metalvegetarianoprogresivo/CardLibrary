@@ -29,6 +29,18 @@ export const BackupImportInputSchema = z.object({
 export type BackupImportInput = z.infer<typeof BackupImportInputSchema>
 export type BackupImportRequest = z.input<typeof BackupImportInputSchema>
 
+/** Public collection CSV sources supported by legacy import. */
+export const LEGACY_SOURCES = ['moxfield', 'archidekt'] as const
+export const LegacySourceSchema = z.enum(LEGACY_SOURCES)
+export type LegacySource = z.infer<typeof LegacySourceSchema>
+
+/** Same conflict modes as native JSON; source is detected from CSV headers in main. */
+export const BackupLegacyImportInputSchema = z.object({
+  mode: ImportModeSchema.default('merge')
+})
+export type BackupLegacyImportInput = z.infer<typeof BackupLegacyImportInputSchema>
+export type BackupLegacyImportRequest = z.input<typeof BackupLegacyImportInputSchema>
+
 /** Folder records inside a native backup; ids are file-local. */
 export const BackupFolderSchema = FolderSchema
 export type BackupFolder = z.infer<typeof BackupFolderSchema>
@@ -95,9 +107,16 @@ export const BackupImportResultSchema = z.object({
   foldersCreated: z.number().int().nonnegative(),
   cardsCreated: z.number().int().nonnegative(),
   cardsMerged: z.number().int().nonnegative(),
-  cardsSkipped: z.number().int().nonnegative()
+  cardsSkipped: z.number().int().nonnegative(),
+  /** Present when the import came from a legacy CSV adapter. */
+  source: LegacySourceSchema.optional()
 })
 export type BackupImportResult = z.infer<typeof BackupImportResultSchema>
+
+export const BackupLegacyImportResultSchema = BackupImportResultSchema.extend({
+  source: LegacySourceSchema
+})
+export type BackupLegacyImportResult = z.infer<typeof BackupLegacyImportResultSchema>
 
 /** CSV header order for spreadsheet export. */
 export const CSV_HEADERS = [

@@ -16,8 +16,16 @@ import type {
   VerifyInput,
   VerifySavedInput
 } from './catalog'
-import { BackupExportInputSchema, BackupImportInputSchema } from './backup'
-import type { BackupExportResult, BackupImportResult } from './backup'
+import {
+  BackupExportInputSchema,
+  BackupImportInputSchema,
+  BackupLegacyImportInputSchema
+} from './backup'
+import type {
+  BackupExportResult,
+  BackupImportResult,
+  BackupLegacyImportResult
+} from './backup'
 import type { UpdateStatus } from './updates'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
@@ -89,6 +97,7 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.backup.exportCsv]: BackupExportInputSchema,
   [CHANNELS.backup.exportJson]: BackupExportInputSchema,
   [CHANNELS.backup.importJson]: BackupImportInputSchema,
+  [CHANNELS.backup.importLegacy]: BackupLegacyImportInputSchema,
   [CHANNELS.updates.getStatus]: noPayload,
   [CHANNELS.updates.check]: noPayload,
   [CHANNELS.updates.install]: noPayload
@@ -157,6 +166,10 @@ export interface ApiContract {
     request: z.input<typeof BackupImportInputSchema>
     response: BackupImportResult
   }
+  [CHANNELS.backup.importLegacy]: {
+    request: z.input<typeof BackupLegacyImportInputSchema>
+    response: BackupLegacyImportResult
+  }
   [CHANNELS.updates.getStatus]: { request: undefined; response: UpdateStatus }
   [CHANNELS.updates.check]: { request: undefined; response: UpdateStatus }
   [CHANNELS.updates.install]: { request: undefined; response: UpdateStatus }
@@ -212,6 +225,7 @@ export interface WindowApi {
     exportCsv: ApiFn<typeof CHANNELS.backup.exportCsv>
     exportJson: ApiFn<typeof CHANNELS.backup.exportJson>
     importJson: ApiFn<typeof CHANNELS.backup.importJson>
+    importLegacy: ApiFn<typeof CHANNELS.backup.importLegacy>
   }
   updates: {
     getStatus: ApiFn<typeof CHANNELS.updates.getStatus>

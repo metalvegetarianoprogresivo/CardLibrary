@@ -58,7 +58,8 @@ export function createApi(invoke: Invoke): WindowApi {
     backup: {
       exportCsv: call(CHANNELS.backup.exportCsv),
       exportJson: call(CHANNELS.backup.exportJson),
-      importJson: call(CHANNELS.backup.importJson)
+      importJson: call(CHANNELS.backup.importJson),
+      importLegacy: call(CHANNELS.backup.importLegacy)
     },
     updates: {
       getStatus: call(CHANNELS.updates.getStatus),
