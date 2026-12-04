@@ -44,6 +44,11 @@ export const CHANNELS = {
     exportJson: 'backup:export-json',
     importJson: 'backup:import-json',
     importLegacy: 'backup:import-legacy'
+  },
+  updates: {
+    getStatus: 'updates:get-status',
+    check: 'updates:check',
+    install: 'updates:install'
   }
 } as const
 

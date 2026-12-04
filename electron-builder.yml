@@ -19,10 +19,23 @@ asarUnpack:
 # better-sqlite3 ships N-API prebuilds for every target below, so nothing is compiled on build.
 npmRebuild: false
 
+# Public GitHub Releases feed for electron-updater. Local `dist:*` does not upload unless
+# `--publish` is passed; GH_TOKEN belongs only in the environment when publishing.
+publish:
+  provider: github
+  owner: metalvegetarianoprogresivo
+  repo: CardLibrary
+
+# Signing is deferred: publish unsigned update manifests until keys exist.
+updateManifest: false
+
 mac:
   category: public.app-category.utilities
   target:
     - target: dmg
+      arch: [arm64, x64]
+    # zip is required so electron-builder emits latest-mac.yml for auto-update.
+    - target: zip
       arch: [arm64, x64]
   hardenedRuntime: true
   gatekeeperAssess: false

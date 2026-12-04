@@ -26,6 +26,7 @@ import type {
   BackupImportResult,
   BackupLegacyImportResult
 } from './backup'
+import type { UpdateStatus } from './updates'
 import { IdentifyRequestSchema, ScanCancelRequestSchema, ScanSaveRequestSchema } from './identify'
 import type { IdentifyRequest, IdentifyResult, ScanSaveRequest, ScanSaveResult } from './identify'
 import {
@@ -96,7 +97,10 @@ export const REQUEST_SCHEMAS = {
   [CHANNELS.backup.exportCsv]: BackupExportInputSchema,
   [CHANNELS.backup.exportJson]: BackupExportInputSchema,
   [CHANNELS.backup.importJson]: BackupImportInputSchema,
-  [CHANNELS.backup.importLegacy]: BackupLegacyImportInputSchema
+  [CHANNELS.backup.importLegacy]: BackupLegacyImportInputSchema,
+  [CHANNELS.updates.getStatus]: noPayload,
+  [CHANNELS.updates.check]: noPayload,
+  [CHANNELS.updates.install]: noPayload
 } as const
 
 /** Single source of truth for what each channel accepts and returns. */
@@ -166,6 +170,9 @@ export interface ApiContract {
     request: z.input<typeof BackupLegacyImportInputSchema>
     response: BackupLegacyImportResult
   }
+  [CHANNELS.updates.getStatus]: { request: undefined; response: UpdateStatus }
+  [CHANNELS.updates.check]: { request: undefined; response: UpdateStatus }
+  [CHANNELS.updates.install]: { request: undefined; response: UpdateStatus }
 }
 
 export type ApiFn<C extends keyof ApiContract> = undefined extends ApiContract[C]['request']
@@ -219,5 +226,10 @@ export interface WindowApi {
     exportJson: ApiFn<typeof CHANNELS.backup.exportJson>
     importJson: ApiFn<typeof CHANNELS.backup.importJson>
     importLegacy: ApiFn<typeof CHANNELS.backup.importLegacy>
+  }
+  updates: {
+    getStatus: ApiFn<typeof CHANNELS.updates.getStatus>
+    check: ApiFn<typeof CHANNELS.updates.check>
+    install: ApiFn<typeof CHANNELS.updates.install>
   }
 }

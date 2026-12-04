@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, systemPreferences } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { createCameraAdapter } from './camera/adapter'
 import { openDatabase } from './db/database'
 import type { Db } from './db/database'
@@ -15,6 +16,8 @@ import { APP_ORIGIN, registerAppScheme, serveRendererFiles } from './security/pr
 import { isOriginAllowed } from './security/permissions'
 import { createSafeStorageCipher } from './settings/cipher'
 import { createSettingsStore } from './settings/store'
+import { createUpdaterDialogs } from './updater/dialogs'
+import { createAutoUpdateService } from './updater/service'
 import { createMainWindow, installPermissionPolicy, lockDownWebContents } from './window'
 
 const devServerUrl = process.env['ELECTRON_RENDERER_URL']
@@ -72,6 +75,13 @@ if (!hasLock) {
       cipher: createSafeStorageCipher()
     })
 
+    const updates = createAutoUpdateService({
+      isPackaged: app.isPackaged,
+      currentVersion: app.getVersion(),
+      autoUpdater,
+      dialog: createUpdaterDialogs()
+    })
+
     registerIpcHandlers(
       ipcMain,
       {
@@ -94,7 +104,8 @@ if (!hasLock) {
             version: app.getVersion()
           }),
           fetch: (url, init) => fetch(url, init)
-        })
+        }),
+        updates
       },
       {
         isTrustedSender: (event) => isOriginAllowed(event.senderFrame?.url, appOrigin)
@@ -104,6 +115,7 @@ if (!hasLock) {
     installPermissionPolicy(appOrigin)
     if (!devServerUrl) serveRendererFiles(join(__dirname, '../renderer'))
     openWindow()
+    updates.start()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) openWindow()
